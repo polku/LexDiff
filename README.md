@@ -1,6 +1,32 @@
-# Linter juridique — Code de l’énergie
+# LexDiff · Linter juridique multi-code
 
 Le projet livre trois fonctions : **auditer les renvois**, **repérer des articles à comparer**, **préparer et contrôler une proposition de modification**. Les conclusions juridiques restent à relire avant toute utilisation. Voir `exemples/bilan-audit.md` pour les cas vérifiés.
+
+## Auditer un autre code français
+
+LexDiff choisit le **titre officiel ou l’identifiant LEGITEXT**, sans liste de codes codée en dur. Le catalogue est construit sur les notices du [stock LEGI de la DILA](https://www.data.gouv.fr/datasets/legi-codes-lois-et-reglements-consolides). Fournir le stock puis ses différentiels dans l’ordre chronologique. `--instantane` indique la date de couverture que vous avez vérifiée.
+
+```bash
+python catalogue.py /donnees/Freemium_legi_global_*.tar.gz /donnees/LEGI_*.tar.gz --date 2026-11-08 -o catalogue.json
+python lexdiff.py audit /donnees/Freemium_legi_global_*.tar.gz /donnees/LEGI_*.tar.gz --catalogue catalogue.json --code "Code de l’environnement" --indexer "Code de l’énergie" --instantane 2026-11-08 --json audit.json --rapport audit.md
+```
+
+`--indexer` est répétable. Il ajoute des cibles sans étendre le périmètre audité. Les renvois résolus vers un autre code sont dans `graphe.aretes_intercodes`. Un intitulé ambigu ou externe non reconnu n’est pas arbitrairement rattaché à un article homonyme. Pour auditer une section native, ajouter `--section LEGISCTA…`. Pour signaler un intitulé précis, utiliser `--mention "Nom de l’organisme"`. Le moteur ne déduit pas le statut juridique d’une mention.
+
+### Recherche sémantique sur le code choisi
+
+Pour travailler localement sans sauvegarder les gros Parquets, normaliser le code voulu puis générer ses embeddings avec un **modèle d’embeddings** chargé dans LM Studio (NumPy nécessaire). Un modèle de chat, distinct, peut relire les candidats avec `revue.py`.
+
+```bash
+python lexdiff.py normaliser /donnees/Freemium_legi_global_*.tar.gz /donnees/LEGI_*.tar.gz --catalogue catalogue.json --code "Code civil" --instantane 2026-11-08 -o civil.jsonl.gz
+python vectoriser.py civil.jsonl.gz --model <identifiant-du-modele-embeddings> -o civil.npz
+python analyse_code.py civil.jsonl.gz --vectors civil.npz --json audit.json --rapport audit.md
+```
+
+Les vecteurs locaux sont associés au corpus et à la date d’analyse. Pour ajouter des cibles avec des corpus normalisés déjà prêts, répéter `--index-corpus chemin.jsonl.gz` sur `analyse_code.py`. L’adaptateur `corpus.py` accepte d’autres exports AgentPublic au même format, avec `--code`, `--titre`, `--source`, `--sha256` et `--instantane`.
+
+Voir [validation multi-code](exemples/validation-multicode.md). Les tests de vectorisation emploient un serveur simulé ; ils sont optionnels si NumPy n’est pas installé. Les PDF, codes étrangers et citations qui ne nomment pas suffisamment leur texte ne sont pas pris en charge automatiquement.
+
 
 ## Lancer l'audit sur le code entier (instantané fourni)
 
@@ -76,7 +102,7 @@ python preparer_extrait.py /donnees/Freemium_legi_global_*.tar.gz /donnees/LEGI_
   -o energie-et-penal.tar.gz
 ```
 
-Par défaut, Code de l’énergie : `LEGITEXT000023983208` ; sous-section : `LEGISCTA000031748163`. `--section ''` audite tout le code chargé ; `--index-code CID` ajoute un code à l’index. Reconnaissance explicite des intitulés du Code de l’énergie et du Code pénal pour ce pilote. Toute autre citation externe reste hors corpus plutôt que d’être rattachée par erreur à un numéro homonyme.
+Par défaut, Code de l’énergie : `LEGITEXT000023983208` ; sous-section : `LEGISCTA000031748163`. `--section ''` audite tout le code chargé ; `--index-code CID` ajoute un code à l’index. Reconnaissance explicite des intitulés du Code de l’énergie et du Code pénal pour la commande historique linter.py ; utiliser lexdiff.py pour le catalogue dynamique. Toute autre citation externe reste hors corpus plutôt que d’être rattachée par erreur à un numéro homonyme.
 
 ## Interpréter le rapport
 

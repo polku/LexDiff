@@ -11,6 +11,8 @@ import re
 import sys
 
 from corpus import read, typed
+from catalogue import registry as names_for
+from linter import DEFAULT_NAMES
 from linter import ENERGIE, audit, fold
 
 WORD = re.compile(r"[a-z0-9]+")
@@ -67,10 +69,15 @@ def numeric_differences(a,b):
     left,right=norm(a),norm(b)
     return dict(a=sorted(left-right),b=sorted(right-left)) if left and right and left!=right else None
 
-def semantic(active, by_id, path:Path, limit:int):
+def semantic(active, by_id, path:Path, limit:int, source_sha:str, at:date):
     import numpy as np
     pairs={}
     with np.load(path,allow_pickle=False) as vectors:
+        if "source_sha256" in vectors and vectors["source_sha256"].item()!=source_sha:
+            raise ValueError("Vecteurs issus d’une autre version du corpus.")
+        if "date_audit" in vectors and vectors["date_audit"].item()!=str(at):
+            raise ValueError("Date différente de celle des vecteurs.")
+        model=str(vectors["modele"].item()) if "modele" in vectors else "BGE-M3"
         ids = vectors["ids"]
         arr = vectors["vectors"]
         if arr.ndim != 2 or len(arr)!=len(ids) or len(set(ids))!=len(ids) or not np.isfinite(arr).all():
@@ -91,7 +98,7 @@ def semantic(active, by_id, path:Path, limit:int):
                     pairs[pair]=max(float(row[j]), pairs.get(pair, -2))
     raw=[]
     for (a,b),score in sorted(pairs.items(),key=lambda x:(-x[1],x[0]))[:limit]:
-        raw.append(make_pair(by_id[a],by_id[b],score,"BGE-M3 / cosinus"))
+        raw.append(make_pair(by_id[a],by_id[b],score,model+" / cosinus"))
         contrast=numeric_differences(by_id[a],by_id[b])
         if contrast:
             raw[-1]["écarts_chiffrés_à_vérifier"]=contrast
@@ -118,17 +125,34 @@ def exact_matches(active, by_id):
                 out.append(make_pair(a,b,1.0,"égalité textuelle"))
     return out
 
-def analyze(header, rows, at, vectors=None, n=30, cache=None):
+def analyze(header, rows, at, vectors=None, n=30, cache=None, *,
+            supporting=(), registry=None, section="", mentions=None):
+
     if at > date.fromisoformat(header["snapshot"]):
         raise ValueError("Date postérieure à l’instantané : fournir une source plus récente.")
-    typed_rows=typed(rows)
-    pilot, findings=audit(typed_rows,at,ENERGIE,"")
+    extra=list(supporting)
+    codes_loaded=[header["code"],*(h["code"] for h,_ in extra)]
+    if len(codes_loaded)!=len(set(codes_loaded)):
+        raise ValueError("Un seul instantané par code : ne pas charger deux corpus du même code.")
+    if any(at > date.fromisoformat(h["snapshot"]) for h,_ in extra):
+        raise ValueError("Un corpus d’indexation est trop ancien pour la date d’analyse.")
+    title=header.get("titre","Code de l’énergie" if header["code"]==ENERGIE else header["code"])
+    codes=[{"code":h["code"],"titre":h.get("titre",h["code"])} for h,_ in extra]
+    codes.append({"code":header["code"],"titre":title})
+    names=dict(DEFAULT_NAMES)
+    for k,v in names_for(codes).items():
+        names[k]=v
+    if registry:
+        for k,v in registry.items():
+            names[k]=v
+    typed_rows=typed(rows)+[a for _,rs in extra for a in typed(rs)]
+    pilot, findings=audit(typed_rows,at,header["code"],section,names,mentions)
     by_id={r["id"]:r for r in rows}
     active={a.id for a in pilot}
     if not active:
         raise ValueError("Aucun article applicable dans ce corpus à la date choisie.")
     if vectors:
-        nearby,outliers=semantic(active,by_id,vectors,n)
+        nearby,outliers=semantic(active,by_id,vectors,n,header["sha256"],at)
     elif cache:
         if cache["date"]!=str(at) or cache["sha256"]!=header["sha256"]:
             raise ValueError("Cache sémantique d’un corpus ou d’une date différente.")
@@ -138,12 +162,19 @@ def analyze(header, rows, at, vectors=None, n=30, cache=None):
     edges={(f.source.rsplit("/",1)[1],u.rsplit("/",1)[1])
            for f in findings if f.status=="résolu" for u in f.targets
            if u.rsplit("/",1)[1] in active}
+    code_for_id={a.id:a.code for a in typed_rows}
+    cross={(f.source.rsplit("/",1)[1],u.rsplit("/",1)[1])
+           for f in findings if f.status=="résolu" for u in f.targets
+           if code_for_id.get(u.rsplit("/",1)[1]) != header["code"]}
+    outside_section={(f.source.rsplit("/",1)[1],u.rsplit("/",1)[1])
+                     for f in findings if f.status=="résolu" for u in f.targets
+                     if code_for_id.get(u.rsplit("/",1)[1]) == header["code"] and u.rsplit("/",1)[1] not in active}
     reciprocals=sorted({tuple(sorted((a,b))) for a,b in edges if a!=b and (b,a) in edges})
-    return dict(date=str(at), provenance=header, actifs=len(pilot), constats=dict(Counter(f.status for f in findings)),
+    return dict(date=str(at), provenance=header, index_externes=[h for h,_ in extra], actifs=len(pilot), constats=dict(Counter(f.status for f in findings)),
                 ids_actifs=sorted(active),
                 renvois=[dict(article=f.article,source=f.source,cible=f.ref,statut=f.status,
                               extrait=f.excerpt,liens=f.targets,precision=f.detail) for f in findings],
-                graphe={"aretes":sorted(edges),"renvois_reciproques":reciprocals},
+                graphe={"aretes":sorted(edges),"renvois_reciproques":reciprocals,"aretes_intercodes":sorted(cross),"aretes_hors_section":sorted(outside_section)},
                 repetitions=exact_matches(active,by_id), candidats_semantiques=nearby,
                 candidats_placement=outliers)
 
@@ -153,16 +184,19 @@ def link(a, label=None):
 def view(result, by_id):
     n=result["constats"]
     src=result["provenance"]
-    out=["# Audit du Code de l’énergie", "",
+    out=[f"# Audit · {src.get('titre','Code de l’énergie')}", "",
          f"**Instantané du {src['snapshot']} · Date d’analyse : {result['date']}**", "",
-         f"Corpus : {result['actifs']:,} articles applicables parmi {src['versions']:,} versions du [jeu AgentPublic]({src['source']})."
+         f"Corpus : {result['actifs']:,} articles applicables parmi {src['versions']:,} versions du [jeu de données]({src['source']})."
          .replace(",","\u202f"), "",
-         "Texte DILA retravaillé et vectorisé par AgentPublic. Les fragments restent séparés : ils peuvent se chevaucher. "
-         "Ce n’est ni le stock XML intégral à jour, ni une validation juridique.", "",
+         src.get("notice","Texte DILA retravaillé par AgentPublic. Les fragments restent séparés et peuvent se chevaucher. "
+                 "Ce n’est pas une validation juridique."), "",
          "## Contrôles déterministes", ""]
+    if result["index_externes"]:
+        out += ["Codes indexés en plus : " + ", ".join(h.get("titre",h["code"]) for h in result["index_externes"]) + ".", ""]
     out += [f"- {count} {LABELS.get(status,status)}" for status,count in sorted(n.items(),key=lambda x:-x[1])]
     out += [f"- {len(result['graphe']['aretes'])} liens uniques dans le graphe ; "
-            f"{len(result['graphe']['renvois_reciproques'])} paires de renvois réciproques.",
+            f"{len(result['graphe']['renvois_reciproques'])} paires de renvois réciproques ; "
+            f"{len(result['graphe']['aretes_intercodes'])} liens résolus vers d’autres codes.",
             "- Un renvoi non résolu n’est pas présumé cassé. Un renvoi réciproque peut être intentionnel.", ""]
     out += ["### Exemples à vérifier",""]
     show=[f for f in result["renvois"] if f["statut"] in {"abrogé","ambigu","mention à vérifier"}][:15]
@@ -188,6 +222,9 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("corpus",type=Path)
     p.add_argument("--date",type=date.fromisoformat)
+    p.add_argument("--index-corpus",type=Path,action="append",default=[],
+                   help="Corpus normalisé supplémentaire pour résoudre les renvois externes")
+    p.add_argument("--catalogue",type=Path,help="Catalogue LEGI des titres et identifiants")
     g=p.add_mutually_exclusive_group()
     g.add_argument("--vectors",type=Path)
     g.add_argument("--cache",type=Path)
@@ -201,7 +238,9 @@ def main():
         h,r=read(a.corpus)
         at=a.date or date.fromisoformat(h["snapshot"])
         cache=json.loads(a.cache.read_text()) if a.cache else None
-        result=analyze(h,r,at,a.vectors,a.top,cache)
+        index=[read(p) for p in a.index_corpus]
+        cats=names_for(json.loads(a.catalogue.read_text())) if a.catalogue else None
+        result=analyze(h,r,at,a.vectors,a.top,cache,supporting=index,registry=cats)
         a.json.write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n")
         a.rapport.write_text(view(result,{x["id"]:x for x in r}))
     except (OSError,ValueError,KeyError) as e:

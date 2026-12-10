@@ -22,12 +22,19 @@ COMITE = re.compile(r"comité\s+consultatif\s+de\s+l['’]utilisation\s+de\s+l['
 # Le pluriel, les listes et les bornes de plage sont explicites, sans inventer
 # un article intermédiaire à partir de la seule numérotation.
 PREFIX = r"(?:LO|LR|L|R\*\*?|R|D\*?|A)"
-NUM = r"\d+(?:\s*[-‐‑–]\s*\d+)*(?:\s+(?:bis|ter|quater|quinquies))?"
+NUM = (r"\d+(?:\s*[-‐‑–]\s*\d+)*(?:er|re)?"
+       r"(?:\s*[-‐‑–]\s*(?-i:[A-Z])\b|\s+(?-i:[A-Z])\b)?"
+       r"(?:\s+(?:bis|ter|quater|quinquies|sexies|septies|octies|nonies|decies))?")
 TOKEN = rf"(?:{PREFIX}\.?\s*)?{NUM}"
 SEPARATOR = r"\s*(?:,\s*(?:(?:et|ou)\s+)?|\s+(?:et|ou|à)\s+)\s*"
 GROUP = re.compile(rf"\barticles?\s+(?P<refs>{TOKEN}(?:{SEPARATOR}{TOKEN})*)(?![\w-])", re.I)
 MEMBER = re.compile(rf"(?:(?P<p>{PREFIX})\.?\s*)?(?P<n>{NUM})", re.I)
-QUALIFIER = re.compile(r"^\s+(?:(du\s+présent\s+code)\b|(?:du\s+code|de\s+la\s+loi|de\s+l['’]ordonnance|du\s+décret|de\s+l['’]arrêté)\b)([^.;:\n]{0,100})", re.I)
+QUALIFIER = re.compile(
+    r"^\s+(?P<scope>du\s+présent\s+code|du\s+même\s+code|du\s+code|de\s+la\s+loi|"
+    r"de\s+l['’]ordonnance|du\s+décret|de\s+l['’]arrêté|du\s+règlement|de\s+la\s+directive)\b"
+    r"(?P<tail>[^.;:\n]{0,160})", re.I)
+DEFAULT_NAMES = {"Code de l'énergie": ENERGIE, "Code pénal": PENAL}
+
 
 
 def fold(s: str) -> str:
@@ -39,7 +46,9 @@ def normalize(s: str) -> str:
     m = MEMBER.fullmatch(s)
     if not m:
         return s
-    return (m["p"] or "") + re.sub(r"\s*-\s*", "-", m["n"])
+    number=re.sub(r"\s*-\s*", "-", m["n"])
+    number=re.sub(r"(?<=\d)(?:ER|RE)\b", "", number)
+    return (m["p"] or "") + number
 
 
 def parse_date(s: str | None) -> date | None:
@@ -185,14 +194,33 @@ class Finding:
     detail: str = ""
 
 
-def target_code(a: Article, qualifier: re.Match | None) -> str | None:
-    if qualifier is None or qualifier[1]:
+def name_key(s: str) -> str:
+    return " ".join(fold(s).split())
+
+
+def code_alias_index(registry: dict[str, str | list[str]] | None = None):
+    # L’index ne choisit pas arbitrairement si un libellé désigne plusieurs codes.
+    names = defaultdict(set)
+    for title, ids in (registry or DEFAULT_NAMES).items():
+        for ident in [ids] if isinstance(ids, str) else ids:
+            names[name_key(title)].add(ident)
+    return sorted(names.items(), key=lambda item: (-len(item[0]), item[0]))
+
+
+def target_code(a: Article, qualifier: re.Match | None, names, previous: str | None) -> str | None:
+    if qualifier is None:
         return a.code
-    q = fold(qualifier[0])
-    if q.startswith(" du code penal"):
-        return PENAL
-    if q.startswith(" du code de l'energie"):
-        return ENERGIE
+    scope = name_key(qualifier["scope"])
+    if scope == "du present code":
+        return a.code
+    if scope == "du meme code":
+        return previous
+    if scope != "du code":
+        return None
+    target_name = name_key("code" + qualifier["tail"])
+    for name, ids in names:
+        if target_name == name or target_name.startswith(name + " ") or target_name.startswith(name + ","):
+            return next(iter(ids)) if len(ids) == 1 else None
     return None
 
 
@@ -208,7 +236,14 @@ def excerpt_for(text: str, left: int, right: int) -> str:
     return ("…" if start else "") + text[start:end] + ("…" if end < len(text) else "")
 
 
-def audit(rows: list[Article], at: date, code: str, section: str) -> tuple[list[Article], list[Finding]]:
+def audit(rows: list[Article], at: date, code: str, section: str,
+          registry: dict[str, str | list[str]] | None = None,
+          mentions: tuple[str, ...] | None = None) -> tuple[list[Article], list[Finding]]:
+    watched = ([COMITE] if code == ENERGIE else []) if mentions is None else [
+        re.compile(r"(?<!\w)"+re.sub(r"['’]", "['’]", re.escape(label.strip()))+r"(?!\w)", re.I)
+        for label in mentions if label.strip()
+    ]
+    names = code_alias_index(registry)
     index = defaultdict(list)
     for row in rows:
         index[row.code, row.num].append(row)
@@ -219,9 +254,11 @@ def audit(rows: list[Article], at: date, code: str, section: str) -> tuple[list[
     findings = []
     for a in pilot:
         txt = " ".join(a.text.split())
+        previous = None
         for g in GROUP.finditer(txt):
             q = QUALIFIER.match(txt[g.end():])
-            dst = target_code(a, q)
+            dst = target_code(a, q, names, previous)
+            previous = dst
             excerpt = excerpt_for(txt, g.start(), q.end() + g.end() if q else g.end())
             carry = ""
             for m in MEMBER.finditer(g["refs"]):
@@ -240,14 +277,16 @@ def audit(rows: list[Article], at: date, code: str, section: str) -> tuple[list[
                 elif abrogated:
                     status, targets, detail = "abrogé", abrogated, "Dernière version échue explicitement marquée ABROGE dans le corpus ; aucun successeur actif identifié."
                 else:
-                    status, targets, detail = "hors corpus", [], "Cible non établie dans les données chargées ; aucune conclusion juridique."
+                    status, targets, detail = "hors corpus", [], ("Code cible non identifié ; aucune conclusion juridique." if dst is None
+                                  else "Cible non établie dans les données chargées ; aucune conclusion juridique.")
                 if re.search(r"\sà\s", g["refs"]):
                     detail += " Plage : seules les bornes sont vérifiées."
                 findings.append(Finding(a.num, a.url, ref, status, excerpt, tuple(x.url for x in targets), detail))
-        for m in COMITE.finditer(txt):
-            findings.append(Finding(a.num, a.url, m[0], "mention à vérifier",
-                                    excerpt_for(txt, m.start(), m.end()), (),
-                                    "Mention d’un organisme, pas un renvoi numéroté. Existence, activité et éventuel successeur non établis par ce corpus."))
+        for expression in watched:
+            for m in expression.finditer(txt):
+                findings.append(Finding(a.num, a.url, m[0], "mention à vérifier",
+                                        excerpt_for(txt, m.start(), m.end()), (),
+                                        "Mention textuelle, pas un renvoi numéroté. Statut juridique et effets non établis par cette détection."))
     return pilot, findings
 
 
@@ -278,7 +317,7 @@ def main(argv=None) -> int:
     p.add_argument("sources", nargs="+", type=Path, help="archives tar.gz ou répertoires d’articles XML LEGI")
     p.add_argument("--date", required=True, type=date.fromisoformat, help="YYYY-MM-DD")
     p.add_argument("--code", default=ENERGIE, help="CID du code à auditer")
-    p.add_argument("--section", default=CHAUFFAGE, help="ID de section ; chaîne vide pour tout le code")
+    p.add_argument("--section", help="ID de section ; par défaut pilote chauffage pour énergie, sinon tout le code")
     p.add_argument("--index-code", action="append", default=[], help="CID supplémentaire pour résoudre les renvois")
     p.add_argument("--format", choices=("md", "json"), default="md")
     p.add_argument("--notice", default="", help="note de provenance à reproduire dans le rapport")
@@ -286,7 +325,8 @@ def main(argv=None) -> int:
     args = p.parse_args(argv)
     try:
         rows = load(args.sources, {args.code, PENAL, *args.index_code})
-        pilot, findings = audit(rows, args.date, args.code, args.section)
+        section = args.section if args.section is not None else (CHAUFFAGE if args.code == ENERGIE else "")
+        pilot, findings = audit(rows, args.date, args.code, section)
         if not pilot:
             raise ValueError("aucun article applicable trouvé pour ce code, cette section et cette date")
         content = (report(rows, pilot, findings, args.date, args.notice) if args.format == "md" else
