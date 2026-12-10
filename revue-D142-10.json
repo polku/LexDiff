@@ -1,0 +1,11 @@
+{
+  "type": "renvoi à vérifier",
+  "constat": "D. 142-10 conserve le renvoi à L. 631-2 alors que l’article 60 de la loi de 2015 a abrogé ce dernier et réécrit L. 631-1. Retirer le renvoi abrogé sans supprimer la demande de pièces ni son cadre.",
+  "sources": ["LEGIARTI000031747799", "LEGIARTI000023987314"],
+  "points_a_verifier": ["Vérifier la dernière version de D. 142-10, l’éventuel régime transitoire et la portée du contrôle fondé sur L. 631-1 avant de proposer un décret."],
+  "modification": {
+    "id": "LEGIARTI000031747799",
+    "avant": "des dispositions des articles L. 631-1 et L. 631-2",
+    "apres": "des dispositions de l’article L. 631-1"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "type": "Corpus de démonstration ; sept articles en vigueur, pas un stock DILA natif.",
+  "methode": "Texte publié sous Licence Ouverte, récupéré via la restitution Jurisfac des données DILA puis reconditionné en XML compatible LEGI. Identifiants et composition du périmètre recoupés sur Légifrance. Un seul état est fourni par article.",
+  "section_officielle": "https://www.legifrance.gouv.fr/codes/id/LEGISCTA000031748163/",
+  "articles": [
+    {
+      "numero": "R241-25",
+      "debut": "2016-01-01",
+      "official": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031748165",
+      "miroir": "https://droit.jurisfac.org/sources/legi/LEGIARTI000031748165/article-r241-25/",
+      "sha256_html": "00c61e78d9ddad792fbf533804485144f38a852a50fa1172617cafd17bbb32ca"
+    },
+    {
+      "numero": "R241-26",
+      "debut": "2016-01-01",
+      "official": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031748167",
+      "miroir": "https://droit.jurisfac.org/sources/legi/LEGIARTI000031748167/article-r241-26/",
+      "sha256_html": "53188ed5329c34a42fed4b16faba7eab11836a893006b9c6fbba48d6eb513453"
+    },
+    {
+      "numero": "R241-27",
+      "debut": "2016-01-01",
+      "official": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031748169",
+      "miroir": "https://droit.jurisfac.org/sources/legi/LEGIARTI000031748169/article-r241-27/",
+      "sha256_html": "02cdf4a0f264d951d5f765d62a05ba3da45880d7a8231b2984b576ee5b72aac1"
+    },
+    {
+      "numero": "R241-28",
+      "debut": "2016-01-01",
+      "official": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031748171",
+      "miroir": "https://droit.jurisfac.org/sources/legi/LEGIARTI000031748171/article-r241-28/",
+      "sha256_html": "e980c90c7ed9fe7a6d6846f5dfb0ad41c30ce0ab750cbb9914bbd307237bc02b"
+    },
+    {
+      "numero": "R241-29",
+      "debut": "2016-01-01",
+      "official": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031748173",
+      "miroir": "https://droit.jurisfac.org/sources/legi/LEGIARTI000031748173/article-r241-29/",
+      "sha256_html": "4de37865e336fa903c78c1210aff3453cb3f4a694c88cd7776222be01cb3ebf8"
+    },
+    {
+      "numero": "R241-29-1",
+      "debut": "2021-07-01",
+      "official": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043840004",
+      "miroir": "https://droit.jurisfac.org/sources/legi/LEGIARTI000043840004/article-r241-29-1/",
+      "sha256_html": "e2c25b057778fcad8d0650fb6ffec5d39fd8173bb7a60f0495ed152654026eb9"
+    },
+    {
+      "numero": "131-13",
+      "debut": "2005-04-01",
+      "official": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006417259",
+      "miroir": "https://droit.jurisfac.org/sources/legi/LEGIARTI000006417259/article-131-13/",
+      "sha256_html": "a42cd0e2be5ca8632e7af36d84989ead7cad4b53b45ed8706ea118f70db3060f"
+    }
+  ]
+}
