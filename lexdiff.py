@@ -12,6 +12,8 @@ import tarfile
 
 from analyse_code import analyze, view
 from catalogue import catalogue, identifier, registry
+import comparer
+import simuler
 from linter import DILA, DEFAULT_NAMES, load
 
 
@@ -75,8 +77,14 @@ def main():
             sp.add_argument("--rapport",type=Path,required=True)
         else:
             sp.add_argument("-o","--output",type=Path,required=True)
+    comparer.configure(sub.add_parser("comparer", help="comparer deux dates d’un corpus normalisé"))
+    simuler.configure(sub.add_parser("simuler", help="mesurer l’effet d’une retouche sur ses renvois"))
     a=p.parse_args()
     try:
+        if a.command=="comparer":
+            return comparer.run(a)
+        if a.command=="simuler":
+            return simuler.run(a)
         # Si fourni, le catalogue évite de relire le stock pour ses seules notices.
         entries=json.loads(a.catalogue.read_text()) if a.catalogue else catalogue(a.sources,a.instantane)
         header,rows,others=select_archives(a.sources,entries,a.code,getattr(a,"indexer",[]),a.instantane)
@@ -88,8 +96,8 @@ def main():
                        section=a.section,mentions=tuple(a.mention))
         a.json.write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n")
         a.rapport.write_text(view(result,{r["id"]:r for r in rows}))
-    except (OSError,ValueError,TypeError,KeyError,tarfile.TarError) as err:
-        print(f"Erreur : {err}",file=sys.stderr)
+    except (OSError,ValueError,TypeError,KeyError,EOFError,StopIteration,tarfile.TarError) as err:
+        print(f"Erreur : {err or 'corpus vide'}",file=sys.stderr)
         return 2
     return 0
 

@@ -30,7 +30,7 @@ Données :
 """ + json.dumps([evidence(r) for r in rows],ensure_ascii=False,indent=2)
 
 
-def validate(review, rows, at):
+def prepare_patch(review, rows, at):
     by_id={r["id"]:r for r in rows}
     articles={a.id:a for a in typed(rows)}
     required={"type","constat","sources","points_a_verifier","modification"}
@@ -45,7 +45,7 @@ def validate(review, rows, at):
         raise ValueError("Sources du corpus et vérifications explicites requises.")
     patch=review["modification"]
     if patch is None:
-        return ""
+        return None, ""
     if review["type"] in {"sans anomalie","incertain"}:
         raise ValueError("Abstention requise pour un cas non établi.")
     if not isinstance(patch,dict) or set(patch)!={"id","avant","apres"} or not all(isinstance(v,str) for v in patch.values()):
@@ -62,11 +62,16 @@ def validate(review, rows, at):
         or len(before)>min(800,len(txt)//2) or len(after)>min(1600,len(txt))):
         raise ValueError("Extrait non unique, absence de changement ou modification trop large.")
     new=txt.replace(before,after,1)
-    return "\n".join(difflib.unified_diff(
+    diff = "\n".join(difflib.unified_diff(
         txt.rstrip("\n").splitlines(keepends=False),
         new.rstrip("\n").splitlines(keepends=False),
         fromfile=by_id[ident]["numero"]+" ("+ident+")",
         tofile="proposition non validée", n=1, lineterm="")) + "\n"
+    return by_id[ident] | {"fragments": [new]}, diff
+
+
+def validate(review, rows, at):
+    return prepare_patch(review, rows, at)[1]
 
 
 class NoRedirect(HTTPRedirectHandler):

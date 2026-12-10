@@ -28,6 +28,24 @@ Les vecteurs locaux sont associés au corpus et à la date d’analyse. Pour ajo
 Voir [validation multi-code](exemples/validation-multicode.md). Les tests de vectorisation emploient un serveur simulé ; ils sont optionnels si NumPy n’est pas installé. Les PDF, codes étrangers et citations qui ne nomment pas suffisamment leur texte ne sont pas pris en charge automatiquement.
 
 
+## Comparer deux dates et simuler une modification
+
+Le comparateur travaille sur un **seul corpus normalisé qui conserve ses versions historiques**. Il aligne les numéros dans le code choisi, affiche les passages ajoutés ou retirés dans le texte et réévalue les renvois des versions sources communes aux deux dates. Ajoute des corpus via `--index-corpus` (répétable) pour inclure leurs renvois vers le code étudié. Avec `--html`, le rapport s’ouvre hors ligne sur ordinateur ou sur mobile, sans serveur ni JavaScript.
+
+```bash
+python lexdiff.py comparer donnees/energie-2026-10-31.jsonl.gz --avant 2025-01-01 --apres 2026-10-31 --json comparaison.json --rapport comparaison.md --html comparaison.html
+```
+
+La commande distingue changement de texte, de section, changement d’identifiant sans changement de contenu et appariement incertain. Une disparition peut être un transfert ou une lacune du corpus ; ce n’est pas à elle seule une abrogation. Le rapport compare les deux états, pas toutes les versions intermédiaires.
+
+La simulation applique en mémoire une retouche locale préparée avec `revue.py`. Elle liste les renvois ajoutés ou retirés, et les articles du même code ou des index fournis qui renvoient à la version touchée. Elle ne modifie pas le corpus et ne certifie pas l’équivalence juridique.
+
+```bash
+python lexdiff.py simuler donnees/energie-2026-10-31.jsonl.gz --proposition exemples/revue-D142-10.json --json simulation.json --rapport simulation.md
+```
+
+Voir [le bilan comparateur et simulation](exemples/bilan-comparateur.md).
+
 ## Lancer l'audit sur le code entier (instantané fourni)
 
 Python 3.11 ou plus récent. La commande principale fonctionne sans installer de dépendances :
