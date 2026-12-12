@@ -86,4 +86,22 @@ def simulate_package(header, rows, model, at):
                 "alertes": alerts,
                 "entrants": sorted(entries.values(), key=lambda x: (x["article"], x["renvoi"])),
             }})
-    return {"titre": model["titre"], "date": str(at), "variantes": result}
+    comparison = model.get("comparaison")
+    payload = {"titre": model["titre"], "date": str(at), "variantes": result}
+    if comparison is not None:
+        levels = [v.get("niveau") for v in result]
+        if (not result or len(result) > 5 or any(type(n) is not int or n < 1 for n in levels)
+                or len(set(levels)) != len(levels)
+                or any(not isinstance(v.get("nom_court"), str) or not v["nom_court"].strip()
+                       for v in result)):
+            raise ValueError("La comparaison requiert 1 à 5 niveaux distincts et nommés.")
+        if (not isinstance(comparison, list) or not comparison or any(
+                not isinstance(r, dict) or set(r) != {"critere", "actuel", "scenarios"}
+                or not isinstance(r["scenarios"], dict) or r["scenarios"].keys() != variant_ids
+                or any(not isinstance(v, str) or not v.strip()
+                       for v in (r["critere"], r["actuel"], *r["scenarios"].values()))
+                for r in comparison)):
+            raise ValueError("Chaque critère doit comparer le droit de départ et tous les scénarios.")
+        payload["variantes"] = sorted(result, key=lambda x: x["niveau"])
+        payload["comparaison"] = comparison
+    return payload

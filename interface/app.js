@@ -177,6 +177,21 @@ function renderHistory(){
     </div></details>`,Object.keys(history.synthese));
 }
 
+function reformComparison(r) {
+  if (!r.comparaison) return "";
+  return `<details class="card reform-compare">
+    <summary>Comparer les niveaux d’ambition</summary>
+    <div class="reform-comparison-grid">
+      ${r.comparaison.map(c=>`<section class="reform-criterion">
+        <h4>${esc(c.critere)}</h4><dl>
+          <div class="reform-baseline"><dt>Droit de départ</dt><dd>${esc(c.actuel)}</dd></div>
+          ${r.variantes.map(v=>`<div${v.niveau===r.variantes.at(-1).niveau?' class="reform-max"':''}>
+            <dt>${esc(v.niveau)} · ${esc(v.nom_court)}</dt><dd>${esc(c.scenarios[v.id])}</dd></div>`).join("")}
+        </dl></section>`).join("")}
+    </div>
+  </details>`;
+}
+
 function renderReforms(article, dossier) {
   const r = D.reformes;
   if (!r) return "";
@@ -186,8 +201,9 @@ function renderReforms(article, dossier) {
     <p class="eyebrow">PROJETS DE REFONTE</p>
     <h3>${esc(r.titre)}</h3>
     <p class="label">Projets rédigés pour être discutés. Chaque variante est simulée séparément sur le code du ${date(r.date)}.</p>
-    ${variants.map(v=>`<details class="card reform-card"${dossier===v.id||article?" open":""}>
-      <summary><span>${tag(v.type)} <span class="reform-type">${num(v.editions.length)} articles touchés</span></span>
+    ${!article?reformComparison(r):""}
+    ${variants.map(v=>`<details class="card reform-card" id="reform-${esc(v.id)}"${dossier===v.id||article?" open":""}>
+      <summary><span>${tag(v.niveau?("Niveau "+v.niveau+" · "+v.type):v.type)} <span class="reform-type">${num(v.editions.length)} articles touchés</span></span>
         <strong>${esc(v.titre)}</strong></summary>
       <div class="reform-content">
         <p>${esc(v.idee)}</p>
@@ -275,6 +291,9 @@ function route(moveFocus=false){
   if(moveFocus && Object.hasOwn(routes,at)){
     $("panel").focus({preventScroll:true});
     window.scrollTo({top:0,behavior:"instant"});
+  }
+  if(actions&&params.has("dossier")){
+    $("reform-"+params.get("dossier"))?.scrollIntoView({block:"start",behavior:"instant"});
   }
 }
 addEventListener("hashchange",()=>route(true));

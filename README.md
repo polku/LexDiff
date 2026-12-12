@@ -185,7 +185,9 @@ sont bornés à l’instantané du 31 octobre 2026, pas à l’état courant du 
 ### Simuler une refonte de plusieurs articles
 
 L’onglet **Actions possibles** montre des variantes de rédaction dans le dossier
-chauffage. Chaque variante part du même instantané : elles ne s’empilent pas.
+chauffage, de la simplification à l’abrogation. Chaque variante part du même
+instantané : elles ne s’empilent pas. Si fourni, le tableau comparatif met les
+variantes nommées en regard des mêmes cas concrets.
 Le simulateur accepte des réécritures et des abrogations. Il valide les identifiants
 des versions applicables et les empreintes des textes source, puis relance l’audit
 du code entier. Un audit sans alerte ne contrôle ni les arrêtés et autres codes

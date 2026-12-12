@@ -24,7 +24,7 @@ class ReformerTest(unittest.TestCase):
         return simulate_package(self.h, self.rows, dossier, self.at)["variantes"]
 
     def test_scans_full_corpus_each_time_and_variants_do_not_stack(self):
-        a, b = self.run_dossier(self.dossier)
+        a, b, _ = self.run_dossier(self.dossier)
         self.assertEqual(len(a["editions"]), 4)
         self.assertEqual(len(b["editions"]), 2)
         self.assertFalse(a["bilan"]["alertes"])
@@ -54,7 +54,28 @@ class ReformerTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     self.run_dossier(d)
 
+    def test_repeal_preserves_cooling_exemption_and_leaves_no_dangling_ref(self):
+        full = self.run_dossier(self.dossier)[2]
+        self.assertEqual(full["niveau"], 3)
+        edits = {e["numero"]: e for e in full["editions"]}
+        self.assertEqual(sum(e["apres"] is None for e in edits.values()), 6)
+        self.assertIn("établissements hospitaliers", edits["R241-31"]["apres"])
+        self.assertNotIn("R. 241-29", edits["R241-31"]["apres"])
+        self.assertIn("l'eau sanitaire", edits["L241-1"]["apres"])
+        self.assertFalse(full["bilan"]["alertes"])
+        missing = deepcopy(self.dossier)
+        missing["variantes"][2]["editions"].pop()  # Forget the air-conditioning exception.
+        broken = self.run_dossier(missing)[2]["bilan"]["alertes"]
+        self.assertTrue(any(x["article"] == "R241-31" and x["renvoi"] == "R241-29"
+                            and x["statut"] == "abrogé" for x in broken))
+
+    def test_comparison_requires_every_scenario(self):
+        missing = deepcopy(self.dossier)
+        missing["comparaison"][0]["scenarios"].pop("abolir-plafonds")
+        with self.assertRaises(ValueError):
+            self.run_dossier(missing)
+
     def test_explicit_corpus_build_accepts_a_refonte(self):
         html_data = data(corpus_file=CORPUS, reforms_file=DOSSIER)
-        self.assertEqual(len(html_data["reformes"]["variantes"]), 2)
+        self.assertEqual(len(html_data["reformes"]["variantes"]), 3)
         self.assertNotIn("historique", html_data)

@@ -1,6 +1,6 @@
 {
   "code": "LEGITEXT000023983208",
-  "titre": "Limites de chauffage : deux façons de refondre les règles",
+  "titre": "Chauffage : de la simplification à l’abrogation",
   "variantes": [
     {
       "id": "regle-unifiee",
@@ -74,7 +74,9 @@
           "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000023986276",
           "nom": "Base législative : L. 241-1"
         }
-      ]
+      ],
+      "niveau": 1,
+      "nom_court": "Simplifier"
     },
     {
       "id": "motivation-publique",
@@ -129,7 +131,160 @@
           "nom": "Arrêté de 1977 pris après consultation",
           "url": "https://www.legifrance.gouv.fr/loda/id/LEGITEXT000006074111"
         }
+      ],
+      "niveau": 2,
+      "nom_court": "Changer la procédure"
+    },
+    {
+      "id": "abolir-plafonds",
+      "niveau": 3,
+      "nom_court": "Abroger",
+      "type": "Suppression de la règle",
+      "titre": "Supprimer les plafonds de chauffage des locaux",
+      "idee": "Le projet supprime l’obligation de respecter une température maximale de chauffage des locaux : le plafond général, les plafonds d’inoccupation et le régime de plafonds dérogatoires. La contravention propre à ce dispositif disparaît aussi.",
+      "change": "Six articles seraient abrogés et deux réécrits. Une loi retirerait le chauffage des locaux de L. 241-1 ; un décret supprimerait les plafonds et la sanction, et reprendrait dans R. 241-31 les exemptions de climatisation aujourd’hui définies par renvoi.",
+      "garde": "Les règles distinctes sur la climatisation, le chauffage de l’eau sanitaire et des piscines, et la régulation des équipements ne sont pas abrogées par ce projet. Il ne supprime pas le comité.",
+      "cas": [
+        [
+          "Logement ordinaire chauffé à 21 °C de moyenne",
+          "Plafond de 19 °C dans le régime général",
+          "Le dépassement ne serait plus sanctionné au titre de ce dispositif"
+        ],
+        [
+          "Bureau ordinaire inoccupé 48 heures",
+          "Plafond de 8 °C",
+          "Ce dispositif ne fixe plus de plafond"
+        ],
+        [
+          "Climatisation d’un hôpital",
+          "Exemption prévue par renvoi à R. 241-29",
+          "Exemption reprise dans R. 241-31"
+        ]
+      ],
+      "editions": [
+        {
+          "numero": "L241-1",
+          "id": "LEGIARTI000023986276",
+          "sha256": "704d529dbe49f9ba6b0a7ecababcfd46be05d5c40332694247895fe97934a5fe",
+          "operation": "réécrire",
+          "texte": "La mise en œuvre des installations de chauffage et de climatisation par tous exploitants ou utilisateurs doit être assurée de façon à limiter la température de climatisation des locaux et la température de chauffage de l'eau sanitaire et de l'eau des piscines à des valeurs fixées par voie réglementaire.\nLes dispositions de l'alinéa précédent s'appliquent aux contrats en cours à la date d'entrée en vigueur des textes pris pour son application. A défaut d'accord amiable, toute partie peut demander en justice la révision du contrat."
+        },
+        {
+          "numero": "R241-25",
+          "id": "LEGIARTI000031748165",
+          "sha256": "431e20c47f279b7bbc599ba341602b3f1a98065879b4b3c7d5844309432a5b06",
+          "operation": "abroger",
+          "texte": null
+        },
+        {
+          "numero": "R241-26",
+          "id": "LEGIARTI000031748167",
+          "sha256": "55695daf1a4983fc0561910990db8ca083c3bf0af5659142768019e7fcbbc347",
+          "operation": "abroger",
+          "texte": null
+        },
+        {
+          "numero": "R241-27",
+          "id": "LEGIARTI000031748169",
+          "sha256": "ad117ddfad786b4140ef3a4cb0f3391f02b3d0c4a63ba07a5bfb3f66ff634e6d",
+          "operation": "abroger",
+          "texte": null
+        },
+        {
+          "numero": "R241-28",
+          "id": "LEGIARTI000031748171",
+          "sha256": "c35a761a938337f7f3e26afac7156129cebfc23a560c865c4a869e6eb7413adf",
+          "operation": "abroger",
+          "texte": null
+        },
+        {
+          "numero": "R241-29",
+          "id": "LEGIARTI000031748173",
+          "sha256": "dd1f55342128f6ff64a0a918c5b028a4440c903a1bc1e594166964db04771f35",
+          "operation": "abroger",
+          "texte": null
+        },
+        {
+          "numero": "R241-29-1",
+          "id": "LEGIARTI000043840004",
+          "sha256": "1bc833ad8a888fb3f33a8bb9823b296a44b40c06fd01a5af813c0b749be8f92e",
+          "operation": "abroger",
+          "texte": null
+        },
+        {
+          "numero": "R241-31",
+          "id": "LEGIARTI000031748179",
+          "sha256": "946a5c86f075dcac3486611ee11076fe0e8007d712c77b7e7a00fe49e43b0525",
+          "operation": "réécrire",
+          "texte": "Les dispositions de l'article R. 241-30 ne s'appliquent pas aux bâtiments ou parties de bâtiments suivants :\n1° Les logements, locaux et établissements dans lesquels des soins médicaux sont dispensés à des personnes non hospitalisées ;\n2° Les établissements hospitaliers ;\n3° Les logements, locaux et établissements où sont logés ou hébergés des personnes âgées ou des enfants en bas âge ;\n4° Les bâtiments ou parties de bâtiments qui, en raison de contraintes liées à leur usage, doivent garantir des conditions particulières de température, d'hygrométrie ou de qualité de l'air."
+        }
+      ],
+      "verifications": [
+        "Coordonner l’entrée en vigueur de la loi et du décret. Inventorier et abroger les arrêtés qui fixent les plafonds dérogatoires concernés, sans retirer leurs éventuelles autres dispositions. L’arrêté de 1977 est un exemple, pas un inventaire exhaustif.",
+        "Vérifier le maintien à l’identique des exemptions de climatisation, la coordination avec les normes sanitaires propres à certains locaux, le champ de l’opposition aux agents et les effets sur les contrats ou procédures en cours.",
+        "Mesurer les contrôles et sanctions réellement effectués, et estimer l’effet sur la consommation et les pointes hivernales. La simulation ne permet pas de dire que la règle n’est jamais contrôlée ni que sa suppression n’aurait aucun effet."
+      ],
+      "sources": [
+        {
+          "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031748177",
+          "nom": "R. 241-30 : règle de climatisation conservée"
+        },
+        {
+          "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047651286",
+          "nom": "R. 241-31-1 : régulation des équipements"
+        },
+        {
+          "nom": "Arrêté du 25 juillet 1977 sur les limites dérogatoires",
+          "url": "https://www.legifrance.gouv.fr/loda/id/LEGITEXT000006074111"
+        }
       ]
+    }
+  ],
+  "comparaison": [
+    {
+      "critere": "Logement occupé, régime général",
+      "actuel": "19 °C de moyenne",
+      "scenarios": {
+        "regle-unifiee": "19 °C",
+        "motivation-publique": "19 °C",
+        "abolir-plafonds": "Plus de plafond dans ce dispositif"
+      }
+    },
+    {
+      "critere": "Bureau ordinaire inoccupé 48 h",
+      "actuel": "8 °C de moyenne",
+      "scenarios": {
+        "regle-unifiee": "8 °C",
+        "motivation-publique": "8 °C",
+        "abolir-plafonds": "Plus de plafond dans ce dispositif"
+      }
+    },
+    {
+      "critere": "Plafonds dérogatoires",
+      "actuel": "Fixés par arrêté après avis du comité",
+      "scenarios": {
+        "regle-unifiee": "Procédure inchangée",
+        "motivation-publique": "Notice publique à la place de l’avis du comité",
+        "abolir-plafonds": "Régime supprimé, arrêtés à coordonner"
+      }
+    },
+    {
+      "critere": "Contravention propre aux plafonds",
+      "actuel": "Prévue par R. 241-29-1",
+      "scenarios": {
+        "regle-unifiee": "Conservée, renvois adaptés",
+        "motivation-publique": "Inchangée",
+        "abolir-plafonds": "Supprimée"
+      }
+    },
+    {
+      "critere": "Climatisation des établissements hospitaliers",
+      "actuel": "Exemption par renvoi à R. 241-29",
+      "scenarios": {
+        "regle-unifiee": "Inchangée",
+        "motivation-publique": "Inchangée",
+        "abolir-plafonds": "Exemption écrite directement dans R. 241-31"
+      }
     }
   ]
 }
