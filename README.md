@@ -39,6 +39,12 @@ python lexdiff.py trier donnees/energie-2026-10-31.jsonl.gz --cache donnees/cand
 
 Sans modèle, le tri cherche des textes identiques et des formulations alignées qui diffèrent par des valeurs dans les mêmes unités. Pour élargir la recherche, utiliser un `--cache` compatible, ou `--vectors` pour des embeddings de ce corpus. Avec un modèle, les quantités non alignées sont des indices faibles, jamais des règles déclarées incompatibles. Les sections différentes, exceptions et restrictions abaissent la priorité. Appliquer le même outil à tout corpus LEGI normalisé. Voir [le bilan du tri](exemples/bilan-tri.md).
 
+## Cartographier les articles modifiés ensemble
+
+`lexdiff.py couplage` utilise les liens vers les actes modificateurs dans le XML natif LEGI pour repérer les articles qui évoluent ensemble. Il produit les actes sourcés, un rapport Markdown et une matrice HTML facultative. Ce regroupement aide à lire et à enquêter, sans proposer automatiquement de déplacer le texte. [Exemple reproductible](exemples/bilan-couplage.md).
+
+La commande `lexdiff.py export-git` produit en parallèle un dépôt local neuf, un fichier Markdown par numéro et par code, et des commits datés pour `git log` et `git diff`. Les commits représentent les changements d’état, pas les actes modificateurs eux-mêmes.
+
 ## Documenter le rôle de passages précis
 
 `lexdiff.py documenter` rattache des annotations de revue (objectif, mise en œuvre, rapport ou obligation) à des passages exacts dans un ou plusieurs corpus. Un passage absent ou ambigu reste non qualifié. [Exemple : deux seuils de 40 % qui ne mesurent pas la même chose](exemples/bilan-clauses.md).

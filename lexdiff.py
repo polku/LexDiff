@@ -13,6 +13,8 @@ import tarfile
 from analyse_code import analyze, view
 from catalogue import catalogue, identifier, registry
 import comparer
+import couplage
+import export_git
 import documenter
 import simuler
 import trier
@@ -83,6 +85,8 @@ def main():
     simuler.configure(sub.add_parser("simuler", help="mesurer l’effet d’une retouche sur ses renvois"))
     trier.configure(sub.add_parser("trier", help="prioriser les répétitions et écarts à relire"))
     documenter.configure(sub.add_parser("documenter", help="rattacher des annotations de revue aux passages"))
+    couplage.configure(sub.add_parser("couplage", help="regrouper les articles touchés par les mêmes actes"))
+    export_git.configure(sub.add_parser("export-git", help="rejouer les états applicables dans un dépôt Git neuf"))
     a=p.parse_args()
     try:
         if a.command=="comparer":
@@ -93,6 +97,10 @@ def main():
             return trier.run(a)
         if a.command=="documenter":
             return documenter.run(a)
+        if a.command=="couplage":
+            return couplage.run(a)
+        if a.command=="export-git":
+            return export_git.run(a)
         # Si fourni, le catalogue évite de relire le stock pour ses seules notices.
         entries=json.loads(a.catalogue.read_text()) if a.catalogue else catalogue(a.sources,a.instantane)
         header,rows,others=select_archives(a.sources,entries,a.code,getattr(a,"indexer",[]),a.instantane)
