@@ -18,7 +18,7 @@ if (/^https:\/\//.test(D.source)) $("source").href = D.source;
 const atlas = D.carte;
 $("titre-code").textContent = atlas.titre;
 $("active-count").textContent = num(atlas.articles.reduce((n,a)=>n+a[2],0))+" articles dans l’archive à cette date";
-$("workspaces").hidden = !history;
+$("workspaces").hidden = !history&&!D.reformes;
 
 function compactDiff(x){
   return `<div class="body"><p>${x.avant?href(x.avant,"Version avant"):""} ${x.avant&&x.apres?" · ":""} ${x.apres?href(x.apres,"Version après"):""}</p>
@@ -177,11 +177,52 @@ function renderHistory(){
     </div></details>`,Object.keys(history.synthese));
 }
 
-function renderReview(article=""){
+function renderReforms(article, dossier) {
+  const r = D.reformes;
+  if (!r) return "";
+  const variants = r.variantes.filter(v=>!article||v.editions.some(e=>norm(e.numero)===norm(article)));
+  if (!variants.length) return "";
+  return `<section class="reform-zone" aria-label="Projets de refonte">
+    <p class="eyebrow">PROJETS DE REFONTE</p>
+    <h3>${esc(r.titre)}</h3>
+    <p class="label">Projets rédigés pour être discutés. Chaque variante est simulée séparément sur le code du ${date(r.date)}.</p>
+    ${variants.map(v=>`<details class="card reform-card"${dossier===v.id||article?" open":""}>
+      <summary><span>${tag(v.type)} <span class="reform-type">${num(v.editions.length)} articles touchés</span></span>
+        <strong>${esc(v.titre)}</strong></summary>
+      <div class="reform-content">
+        <p>${esc(v.idee)}</p>
+        <dl class="reform-effect"><div><dt>Ce qui change</dt><dd>${esc(v.change)}</dd></div>
+        <div><dt>Ce que le projet conserve</dt><dd>${esc(v.garde)}</dd></div></dl>
+        <h4>Sur des cas concrets</h4>
+        <div class="reform-cases">${v.cas.map(([s,b,a])=>`<div><b>${esc(s)}</b><span><small>Avant</small>${esc(b)}</span><span><small>Projet</small>${esc(a)}</span></div>`).join("")}</div>
+        <h4>Texte des articles avant / après</h4>
+        <div class="reform-edits">${v.editions.map(e=>`<details class="card">
+          <summary>${esc(e.numero)} · ${e.operation==="abroger"?"Abroger":"Réécrire"}</summary>
+          <div class="side body"><div><b>Avant · ${href(e.url,"Légifrance")}</b><p>${esc(e.avant)}</p></div>
+          <div><b>Projet</b><p>${e.apres?esc(e.apres):"Article abrogé dans ce scénario. Vérifier les renvois dans les autres textes."}</p></div></div>
+        </details>`).join("")}</div>
+        <h4>Ce que LexDiff a vérifié</h4>
+        <p>${v.bilan.alertes.length
+          ? `${num(v.bilan.alertes.length)} nouveau(x) renvoi(s) non résolu(s) ou dont la résolution s’est dégradée.`
+          : "Aucun nouveau renvoi non résolu détecté par le contrôle automatique dans ce code."}</p>
+        ${v.bilan.alertes.length?`<ul>${v.bilan.alertes.map(x=>`<li>${href(x.source,x.article)} → ${esc(x.renvoi)} : ${esc(x.statut)}</li>`).join("")}</ul>`:""}
+        ${v.bilan.entrants.length?`<details class="dependency-list"><summary>Articles inchangés qui renvoient à un article touché</summary>
+          <ul>${v.bilan.entrants.map(x=>`<li>${href(x.source,x.article)} → ${href(x.cibles[0],x.renvoi)}</li>`).join("")}</ul></details>`:""}
+        <p class="micro">Contrôle limité aux renvois numérotés reconnus dans ce corpus (bornes de plages seulement). Il ne prouve pas l’équivalence juridique.</p>
+        <h4>À vérifier avant d’aller plus loin</h4>
+        <ul>${v.verifications.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+        <p class="micro">Autres sources : ${v.sources.map(s=>href(s.url,s.nom)).join(" · ")}</p>
+      </div>
+    </details>`).join("")}
+  </section>`;
+}
+
+function renderReview(article="",dossier=""){
   const p=D.proposition;
-  const showProposal=!article || norm(article)===norm(p.article);
+  const showProposal=p&&(!article||norm(article)===norm(p.article));
   const scope=article?`<p class="action-scope">Revue de <b>${esc(article)}</b> · <a href="#actions">Afficher toutes les pistes</a></p>`:"";
   $("panel").innerHTML = h("REVUE DU CODE", "Que pourrait-on améliorer ?", "Ces pistes servent à préparer une revue. LexDiff ne change aucun texte.") + scope + `
+    ${renderReforms(article,dossier)}
     ${showProposal?`<section class="card pitch action-proposal">
       <p class="eyebrow">RETOUCHE SIMULÉE</p>
       <h3>Retirer un renvoi obsolète dans ${href(p.url,p.article)}</h3>
@@ -190,12 +231,13 @@ function renderReview(article=""){
       <div class="side body"><div><b>Texte source</b><p>${esc(p.retouche.avant)}</p></div><div><b>Retouche proposée</b><p>${esc(p.retouche.apres)}</p></div></div>
       <p class="micro">${p.a_verifier.map(esc).join(" ")}</p></details>
     </section>`:""}
-    ${lifecycleChecks(article)}
-    <section class="action-review">
+    ${D.lifecycle?lifecycleChecks(article):""}
+    ${D.revue?`<section class="action-review">
       <p class="eyebrow">À VÉRIFIER</p><h3>Comparer des dispositions proches</h3>
       <p class="label">Deux textes semblables peuvent viser des publics ou des territoires différents. Ce n’est pas une recommandation de fusion.</p>
       ${searchUI("Chercher un article à relire")}
-    </section></div>`;
+    </section>`:""}</div>`;
+  if(!D.revue)return;
   listFilter(D.revue.pistes,x=>[x.a.numero,x.b.numero,x.a.extrait,x.b.extrait].join(" "),x=>x.categorie,
     x=>`<details class="card"><summary>${esc(x.a.numero)} / ${esc(x.b.numero)} · ${esc(x.categorie)}</summary>
       <div class="body"><p>${tag(x.priorite+" priorité")}</p>
@@ -207,7 +249,8 @@ function renderReview(article=""){
 
 /* CARTE */
 const routes={carte:renderAtlas};
-if(history)Object.assign(routes,{historique:renderHistory,actions:renderReview});
+if(history)routes.historique=renderHistory;
+if(history||D.reformes)routes.actions=renderReview;
 if(D.couplage)routes.groupes=renderGroups;
 document.querySelectorAll("[data-view]").forEach(a=>a.hidden=!Object.hasOwn(routes,a.dataset.view));
 function route(moveFocus=false){
@@ -215,7 +258,7 @@ function route(moveFocus=false){
   const at=raw==="revue"?"actions":raw;
   const selected=Object.hasOwn(routes,at)?at:"carte";
   const actions=selected==="actions";
-  $("visual-views").hidden=actions||Object.keys(routes).length===1;
+  $("visual-views").hidden=actions||(!history&&!D.couplage);
   document.querySelectorAll("[data-workspace]").forEach(a=>{
     if(a.dataset.workspace===(actions?"actions":"explorer"))a.setAttribute("aria-current","page");
     else a.removeAttribute("aria-current");
@@ -224,8 +267,9 @@ function route(moveFocus=false){
     if(a.dataset.view===selected)a.setAttribute("aria-current","page");
     else a.removeAttribute("aria-current");
   });
-  const article=new URLSearchParams(query||"").get("article")?.slice(0,100)||"";
-  if(actions)renderReview(article);
+  const params=new URLSearchParams(query||"");
+  const article=params.get("article")?.slice(0,100)||"";
+  if(actions)renderReview(article,params.get("dossier"));
   else if(selected==="groupes")renderGroups(article);
   else routes[selected]();
   if(moveFocus && Object.hasOwn(routes,at)){

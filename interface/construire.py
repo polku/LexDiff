@@ -15,6 +15,7 @@ from corpus import read
 from couplage import analyze, observations
 from echeances import load
 from linter import ENERGIE, materialize
+from reformer import simulate_package
 from simuler import simulate
 from trier import rank
 
@@ -38,16 +39,21 @@ def native_coupling(header, archives, *, excerpt):
     return analyze(observed) | {"versions": len(native), "extrait": excerpt, "code": header["code"]}
 
 
-def data(archives=(), corpus_file=None):
+def data(archives=(), corpus_file=None, reforms_file=None):
     docs, fixtures = ROOT / "exemples", ROOT / "donnees"
     header, rows = read(corpus_file or fixtures / "energie-2026-10-31.jsonl.gz")
     atlas = history(header, rows)
+    last = date.fromisoformat(header["snapshot"])
+    dossier_file = reforms_file or (None if corpus_file else docs / "refonte-chauffage.json")
+    reforms = (simulate_package(header, rows, json.loads(dossier_file.read_text(encoding="utf-8")), last)
+               if dossier_file else None)
     if corpus_file:
         payload = {"snapshot": header["snapshot"], "source": header["source"], "carte": atlas}
+        if reforms:
+            payload["reformes"] = reforms
         if archives:
             payload["couplage"] = native_coupling(header, archives, excerpt=False)
         return payload
-    last = date.fromisoformat(header["snapshot"])
     variants = compare(header, rows, date(2025, 1, 1), last)
     lifecycle = compare(header, rows, date(2026, 8, 15), date(2026, 8, 19),
                         lifecycle=load(docs / "echeances-energie.json"))
@@ -71,6 +77,7 @@ def data(archives=(), corpus_file=None):
         | {"articles": [link_diff(x) for x in variants["articles"]]},
         "lifecycle": {"avant": lifecycle["avant"], "apres": lifecycle["apres"], "renvois": case},
         "couplage": groups,
+        "reformes": reforms,
         "revue": {k: review[k] for k in ("pistes", "total", "synthese")},
         "proposition": {"motif": proposal["constat"], "retouche": proposal["modification"],
                         "article": outcome["article"], "url": outcome["url"],
@@ -95,8 +102,9 @@ def main():
     p.add_argument("-o", type=Path, default=ROOT / "LexDiff.html")
     p.add_argument("--corpus", type=Path, help="Autre export normalisé de LexDiff")
     p.add_argument("--archive-legi", type=Path, action="append", default=[], help="Stock XML, puis différentiels en ordre")
+    p.add_argument("--reformes", type=Path, help="Variantes de refonte à simuler dans le corpus choisi")
     args = p.parse_args()
-    args.o.write_text(render(data(args.archive_legi, args.corpus)), encoding="utf-8")
+    args.o.write_text(render(data(args.archive_legi, args.corpus, args.reformes)), encoding="utf-8")
     print(args.o)
 
 

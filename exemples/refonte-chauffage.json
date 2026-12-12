@@ -1,0 +1,135 @@
+{
+  "code": "LEGITEXT000023983208",
+  "titre": "Limites de chauffage : deux façons de refondre les règles",
+  "variantes": [
+    {
+      "id": "regle-unifiee",
+      "type": "Refonte à seuils constants",
+      "titre": "Réunir les trois plafonds dans un seul article",
+      "idee": "Aujourd’hui, il faut naviguer entre deux articles pour savoir quel plafond s’applique. Le projet rassemble la règle générale en un seul endroit et corrige les articles qui en dépendent.",
+      "change": "Un article de moins. Les deux régimes dérogatoires restent séparés. Le texte relatif aux sanctions énumère les articles visés au lieu d’utiliser une plage.",
+      "garde": "Les plafonds de 19, 16 et 8 °C, le calcul de la moyenne et les catégories dérogatoires. Le projet vise à conserver le champ des sanctions, sans prétendre y être parvenu juridiquement.",
+      "cas": [
+        [
+          "Logement occupé, hors régime dérogatoire",
+          "19 °C",
+          "19 °C"
+        ],
+        [
+          "Local ordinaire inoccupé depuis exactement 24 heures",
+          "16 °C",
+          "16 °C"
+        ],
+        [
+          "Local ordinaire inoccupé depuis exactement 48 heures",
+          "8 °C",
+          "8 °C"
+        ],
+        [
+          "Établissement hospitalier",
+          "Limites fixées par arrêté",
+          "Limites fixées par arrêté"
+        ]
+      ],
+      "editions": [
+        {
+          "numero": "R241-26",
+          "id": "LEGIARTI000031748167",
+          "sha256": "55695daf1a4983fc0561910990db8ca083c3bf0af5659142768019e7fcbbc347",
+          "operation": "réécrire",
+          "texte": "Sous réserve des dispositions des articles R. 241-28 et R. 241-29, la température moyenne de chauffage ne peut dépasser :\n1° 19 °C lorsque les locaux sont occupés ou inoccupés depuis moins de vingt-quatre heures consécutives ;\n2° 16 °C lorsque les locaux sont inoccupés depuis au moins vingt-quatre heures et moins de quarante-huit heures consécutives ;\n3° 8 °C lorsque les locaux sont inoccupés depuis au moins quarante-huit heures consécutives.\nCes limites s’apprécient, selon le cas, pour l’ensemble des pièces d’un logement ou pour l’ensemble des locaux à usage autre que l’habitation compris dans un même bâtiment."
+        },
+        {
+          "numero": "R241-27",
+          "id": "LEGIARTI000031748169",
+          "sha256": "ad117ddfad786b4140ef3a4cb0f3391f02b3d0c4a63ba07a5bfb3f66ff634e6d",
+          "operation": "abroger",
+          "texte": null
+        },
+        {
+          "numero": "R241-28",
+          "id": "LEGIARTI000031748171",
+          "sha256": "c35a761a938337f7f3e26afac7156129cebfc23a560c865c4a869e6eb7413adf",
+          "operation": "réécrire",
+          "texte": "Un arrêté conjoint du ministre chargé de l'énergie et du ministre chargé de la construction et de l'habitation pris après avis du comité consultatif de l'utilisation de l'énergie, et, le cas échéant, du ou des ministres intéressés, dresse la liste des catégories de locaux qui, non affectés à usage de bureaux et ne recevant pas du public, doivent, eu égard à la nature des activités d'ordre administratif, scientifique, sportif, artisanal, industriel, commercial ou agricole qui s'y exercent, être soumis à des limites de température de chauffage différentes de celles qui sont fixées par l’article R. 241-26. Cet arrêté détermine, par catégories et en tenant compte, le cas échéant, des périodes d'inoccupation, les limites supérieures de chauffage calculées conformément à l'article R. 241-25 qui sont applicables à ces divers locaux."
+        },
+        {
+          "numero": "R241-29-1",
+          "id": "LEGIARTI000043840004",
+          "sha256": "1bc833ad8a888fb3f33a8bb9823b296a44b40c06fd01a5af813c0b749be8f92e",
+          "operation": "réécrire",
+          "texte": "Les infractions aux dispositions des articles R. 241-25, R. 241-26, R. 241-28 et R. 241-29 sont punies de l'amende prévue par le 5° de l'article 131-13 du code pénal pour les contraventions de la cinquième classe qui peut être portée au double en cas de récidive.\nEst punie de la même peine l'opposition à l'exercice des fonctions des agents chargés de constater les infractions."
+        }
+      ],
+      "verifications": [
+        "Relire les textes hors du code (notamment les arrêtés) qui citent l’article abrogé. Déterminer s’il leur faut une modification ou une disposition transitoire.",
+        "Faire vérifier la continuité du champ des infractions et le point de départ du calcul de l’inoccupation."
+      ],
+      "sources": [
+        {
+          "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031748165",
+          "nom": "Calcul des températures"
+        },
+        {
+          "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000023986276",
+          "nom": "Base législative : L. 241-1"
+        }
+      ]
+    },
+    {
+      "id": "motivation-publique",
+      "type": "Changement de procédure",
+      "titre": "Remplacer l’avis du comité par une justification publique",
+      "idee": "Les deux articles qui permettent des plafonds dérogatoires exigent l’avis du même comité. Ce projet remplace cet avis obligatoire par la publication des raisons qui justifient chaque dérogation.",
+      "change": "On peut lire pourquoi une catégorie obtient une limite différente. En contrepartie, on retire une consultation formelle : la publication ne remplace pas l’expertise ou la représentation des intéressés.",
+      "garde": "Les catégories, les plafonds en vigueur et les règles de signature restent inchangés. Le projet ne supprime pas le comité et ne présume pas qu’il est inactif.",
+      "cas": [
+        [
+          "Locaux d’activité éligibles à une dérogation",
+          "Avis du comité avant arrêté",
+          "Justification publiée avec l’arrêté"
+        ],
+        [
+          "Établissements hospitaliers",
+          "Avis du comité avant arrêté",
+          "Justification publiée avec l’arrêté"
+        ],
+        [
+          "Logement ordinaire",
+          "Règle générale",
+          "Règle générale inchangée"
+        ]
+      ],
+      "editions": [
+        {
+          "numero": "R241-28",
+          "id": "LEGIARTI000031748171",
+          "sha256": "c35a761a938337f7f3e26afac7156129cebfc23a560c865c4a869e6eb7413adf",
+          "operation": "réécrire",
+          "texte": "Un arrêté conjoint du ministre chargé de l'énergie et du ministre chargé de la construction et de l'habitation, pris, le cas échéant, après avis du ou des ministres intéressés, dresse la liste des catégories de locaux qui, non affectés à usage de bureaux et ne recevant pas du public, doivent, eu égard à la nature des activités d'ordre administratif, scientifique, sportif, artisanal, industriel, commercial ou agricole qui s'y exercent, être soumis à des limites de température de chauffage différentes de celles qui sont fixées par les articles R. 241-26 et R. 241-27. Cet arrêté détermine, par catégories et en tenant compte, le cas échéant, des périodes d'inoccupation, les limites supérieures de chauffage calculées conformément à l'article R. 241-25 qui sont applicables à ces divers locaux.\nUne notice publiée avec l’arrêté expose, par catégorie, les motifs justifiant les limites retenues et les éléments techniques sur lesquels elles reposent."
+        },
+        {
+          "numero": "R241-29",
+          "id": "LEGIARTI000031748173",
+          "sha256": "dd1f55342128f6ff64a0a918c5b028a4440c903a1bc1e594166964db04771f35",
+          "operation": "réécrire",
+          "texte": "En ce qui concerne les logements, les locaux et les établissements où sont donnés des soins médicaux à des personnes non hospitalisées, les établissements hospitaliers et les logements, locaux et établissements où sont logés ou hébergés des personnes âgées ou des enfants en bas âge, des arrêtés conjoints des ministres chargés respectivement de l'énergie, de la construction et de l'habitation et de la santé, pris, le cas échéant, après avis du ou des ministres intéressés, fixent, par catégorie, les limites supérieures de chauffage calculées conformément aux dispositions de l'article R. 241-25 qui sont applicables à ces locaux ou à ces établissements.\nUne notice publiée avec chaque arrêté expose les motifs des limites retenues, notamment au regard des besoins des personnes accueillies, et les éléments techniques sur lesquels elles reposent."
+        }
+      ],
+      "verifications": [
+        "Vérifier que la notice publique donne assez d’informations pour examiner la décision, notamment pour les publics vulnérables et les activités aux contraintes techniques particulières.",
+        "Relire l’article 1er du décret n° 76-561, qui prévoit d’autres consultations du comité : vérifier si une modification coordonnée est nécessaire et traiter le sort des arrêtés existants. Ces textes ne sont pas simulés."
+      ],
+      "sources": [
+        {
+          "nom": "Décret n° 76-561, article 1er",
+          "url": "https://www.legifrance.gouv.fr/loda/id/LEGITEXT000006062506"
+        },
+        {
+          "nom": "Arrêté de 1977 pris après consultation",
+          "url": "https://www.legifrance.gouv.fr/loda/id/LEGITEXT000006074111"
+        }
+      ]
+    }
+  ]
+}

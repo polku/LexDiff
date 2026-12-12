@@ -181,3 +181,18 @@ python interface/construire.py -o LexDiff.html
 
 Source : DILA, fonds LEGI, réutilisation sous Licence Ouverte 2.0. Les résultats
 sont bornés à l’instantané du 31 octobre 2026, pas à l’état courant du droit.
+
+### Simuler une refonte de plusieurs articles
+
+L’onglet **Actions possibles** montre des variantes de rédaction dans le dossier
+chauffage. Chaque variante part du même instantané : elles ne s’empilent pas.
+Le simulateur accepte des réécritures et des abrogations. Il valide les identifiants
+des versions applicables et les empreintes des textes source, puis relance l’audit
+du code entier. Un audit sans alerte ne contrôle ni les arrêtés et autres codes
+hors corpus ni les effets juridiques. Les plages de renvois restent limitées à
+leurs bornes. Le dossier contient des projets rédigés, pas des réformes
+déduites automatiquement des mesures de couplage.
+
+`python interface/construire.py --corpus corpus.jsonl.gz --reformes dossier.json -o LexDiff.html`
+affiche un dossier de propositions sur un autre corpus normalisé. Voir
+[`exemples/refonte-chauffage.json`](exemples/refonte-chauffage.json) pour le format.
