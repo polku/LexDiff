@@ -11,24 +11,25 @@
 <body>
 <a class="skip" href="#contenu">Aller au contenu</a>
 <header class="top">
-  <div class="shell brandbar"><a class="brand" href="#carte"><span class="mark" aria-hidden="true">§</span> LexDiff</a><span class="offline">ÉDITION LOCALE</span></div>
+  <div class="shell brandbar"><a class="brand" href="#carte"><span class="mark" aria-hidden="true">§</span> LexDiff</a></div>
 </header>
 <main id="contenu" class="shell">
   <div class="hero">
-    <p class="eyebrow"><span class="dot"></span> ARCHIVE LEGI · INSTANTANÉ <span id="snapshot"></span></p>
     <h1 id="titre-code">Code de l’énergie</h1>
-    <p class="intro">Explorez les zones qui bougent, remontez aux versions et comparez les articles qui évoluent ensemble.</p>
-    <div id="metrics" class="metrics"></div>
+    <p class="archive-line"><strong id="active-count"></strong> · Archive du <time id="snapshot"></time></p>
   </div>
-  <nav class="tabs" aria-label="Vues de LexDiff">
-    <a href="#carte" data-nav="carte"><span>Carte du code</span></a>
-    <a href="#groupes" data-nav="groupes"><span>Pilote par actes</span></a>
-    <a href="#historique" data-nav="historique"><span>Diffs 2025–2026</span></a>
-    <a href="#revue" data-nav="revue"><span>Pistes de revue</span></a>
-  </nav>
   <div id="panel" tabindex="-1"></div>
+  <details id="analyses" class="extra-nav">
+    <summary>Autres analyses</summary>
+    <p>Pour approfondir après avoir exploré la carte.</p>
+    <nav aria-label="Analyses complémentaires">
+      <a href="#historique" data-nav="historique">Comparer deux états du code</a>
+      <a href="#groupes" data-nav="groupes">Voir un exemple d’actes communs</a>
+      <a href="#revue" data-nav="revue">Examiner des pistes de simplification</a>
+    </nav>
+  </details>
   <noscript>Activez JavaScript dans votre navigateur pour explorer le tableau de bord. Aucun accès réseau n’est nécessaire.</noscript>
-  <footer><span>LexDiff · Exploration d’une archive datée</span><a id="source" href="#">Jeu de données utilisé ↗</a></footer>
+  <footer><span>LexDiff · Exploration d’une archive datée</span><a id="source" href="#">Source des données</a></footer>
 </main>
 <script type="application/json" id="data"><!-- DONNEES --></script>
 <script>/* APPLICATION */</script>

@@ -99,3 +99,25 @@ footer{padding:1.3rem 0 2rem;border-top:1px solid var(--line);color:var(--muted)
 .cluster-box{margin-top:14px}.cluster-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.5rem;margin-top:.65rem}
 .cluster-list>div{border:1px solid var(--line);border-radius:8px;padding:.5rem .65rem;background:#f5f8f6}.cluster-list small{color:var(--muted)}
 .cluster-list button{border:1px solid #b7c8bf;border-radius:5px;background:white;color:var(--green);font-weight:680;min-height:32px;margin:.23rem .23rem 0 0;padding:.23rem .38rem;font-size:.81rem}
+/* One entry point: the article search and the map. */
+.brandbar{min-height:50px}.hero{padding:1.55rem 0 .45rem}
+.hero h1{font-size:clamp(2rem,4vw,3.55rem)}.archive-line{color:var(--muted);margin:.35rem 0 .25rem;font-size:.88rem}
+.atlas-search{display:flex;align-items:end;gap:.6rem;max-width:45rem;margin:0 0 .65rem}
+.atlas-search input{width:100%;min-height:44px}
+#atlas-example{border:1px solid var(--line);border-radius:7px;background:var(--sheet);color:var(--green);padding:.5rem .7rem;min-height:44px;font-weight:650;font-size:.89rem}
+.map-heading{display:flex;justify-content:space-between;align-items:start;gap:.45rem 1rem;margin:.75rem 0 .45rem;flex-wrap:wrap}
+.map-heading h2{margin:.05rem 0 .25rem;font-size:clamp(1.45rem,2.4vw,2.05rem)}
+.map-heading p{margin:0;color:var(--muted);font-size:.89rem}.map-heading details{font-size:.87rem;color:var(--green)}
+.map-heading .atlas-controls{margin:.45rem 0 0}
+.extra-nav{margin:1rem 0;padding:1rem;border:1px solid var(--line);border-radius:9px;color:var(--green);background:var(--sheet)}
+.extra-nav p{margin:.45rem 0;font-size:.87rem;color:var(--muted)}
+.extra-nav nav{display:grid;gap:.42rem;padding-top:.12rem}
+.back-to-map{display:inline-block;margin:.15rem 0 .65rem;font-weight:700}
+.article-diff{margin:.8rem 0;padding:.6rem .8rem;border:1px solid var(--line);border-radius:8px}
+@media(max-width:480px){
+  .brandbar{min-height:43px}.brand{font-size:1.25rem}.mark{width:26px;height:26px}
+  .hero{padding:1rem 0 .35rem}.hero h1{font-size:2rem}.archive-line{font-size:.79rem}
+  .atlas-search{align-items:stretch;flex-direction:column;gap:.3rem;margin-bottom:.3rem}
+  #atlas-example{min-height:36px;padding:0;text-align:left;border:0;background:transparent;text-decoration:underline;text-underline-offset:.2em}
+  .map-heading{margin:.5rem 0}.map-heading p{font-size:.84rem}
+}

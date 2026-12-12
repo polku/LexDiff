@@ -16,6 +16,15 @@ class InterfaceTests(unittest.TestCase):
         self.assertEqual(payload["proposition"]["retire"], ["L631-2"])
         self.assertEqual(payload["revue"]["total"], len(payload["revue"]["pistes"]))
 
+    def test_atlas_is_the_primary_view_and_extra_analyses_are_collapsed(self):
+        html = render({"carte": {}})
+        panel = html.index('id="panel"')
+        more = html.index('<details id="analyses"')
+        self.assertLess(panel, more)
+        self.assertNotIn('class="tabs"', html)
+        self.assertIn('Rechercher un article', html)
+        self.assertIn('Voir l’exemple', html)
+
     def test_standalone_html_serializes_literal_text_safely(self):
         payload = {"texte": "</script><img src=x onerror=alert(1)> é"}
         content = render(payload)

@@ -12,16 +12,20 @@ const href = (url, label) => {
 const tag = (text, warn=false) => `<span class="tag${warn?" warn":""}">${esc(text)}</span>`;
 const h = (eyebrow, title, lead) => `<div class="panel"><p class="eyebrow">${eyebrow}</p><h2>${title}</h2><p class="label">${lead}</p>`;
 const history = D.historique;
-$("snapshot").textContent = date(D.snapshot).toUpperCase();
+$("snapshot").textContent = date(D.snapshot);
+$("snapshot").dateTime = D.snapshot;
 if (/^https:\/\//.test(D.source)) $("source").href = D.source;
 const atlas = D.carte;
-$("titre-code").textContent=atlas.titre;
-$("metrics").innerHTML = [
-  [atlas.articles.reduce((n,a)=>n+a[2],0), "articles à la date du corpus"],
-  [atlas.articles.length, "numéros avec historique dans l’archive"],
-  [Object.keys(atlas.jours).length, "dates de changement observées"]
-].map(([value,label]) => `<div class="metric"><strong>${num(value)}</strong><small>${esc(label)}</small></div>`).join("");
-if (!history) document.querySelectorAll("[data-nav]:not([data-nav=carte])").forEach(a=>a.hidden=true);
+$("titre-code").textContent = atlas.titre;
+$("active-count").textContent = num(atlas.articles.reduce((n,a)=>n+a[2],0))+" articles dans l’archive à cette date";
+$("analyses").hidden = !history;
+
+function compactDiff(x){
+  return `<div class="body"><p>${x.avant?href(x.avant,"Version avant"):""} ${x.avant&&x.apres?" · ":""} ${x.apres?href(x.apres,"Version après"):""}</p>
+  ${x.diff.length?`<ul class="changes">${x.diff.map(t=>`<li class="${t.startsWith("-")?"removed":""}">${esc(t)}</li>`).join("")}</ul>`:""}
+  ${x.candidats.length?`<p class="micro">Versions candidates : ${x.candidats.map(id=>href("https://www.legifrance.gouv.fr/codes/article_lc/"+id,id)).join(" · ")}</p>`:""}
+  </div>`;
+}
 
 function renderGroups() {
   const bundle = D.couplage;
@@ -138,7 +142,13 @@ function route(moveFocus=false){
     else a.removeAttribute("aria-current");
   });
   routes[selected]();
-  if(moveFocus && Object.hasOwn(routes,at)) $("panel").focus({preventScroll:true});
+  if(selected!=="carte"){
+    $("panel").insertAdjacentHTML("afterbegin",'<a class="back-to-map" href="#carte">Revenir à la carte</a>');
+  }
+  if(moveFocus && Object.hasOwn(routes,at)){
+    $("panel").focus({preventScroll:true});
+    window.scrollTo({top:0,behavior:"instant"});
+  }
 }
 addEventListener("hashchange",()=>route(true));
 route();

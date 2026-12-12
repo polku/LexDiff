@@ -92,13 +92,22 @@ function graph(a, matches){
   <g class="centre"><rect x="${cx-52}" y="${cy-15}" width="104" height="30" rx="9"></rect><text x="${cx}" y="${cy}" dominant-baseline="central" text-anchor="middle">${esc(a.id)}</text></g></svg>`;
 }
 function renderAtlas(){
-  $("panel").innerHTML=h("EXPLORATEUR","Carte des changements","La surface représente le nombre d’articles. La couleur indique les remaniements du texte ou de la section. Clique pour descendre dans le code.")+`
-  <div class="atlas-controls">
-    <label class="search">Retrouver un article<input id="atlas-q" type="search" autocomplete="off" placeholder="Par ex. L. 100-4"></label>
-    <label>Périmètre<select id="atlas-scope"><option value="active">Articles de l’instantané</option><option value="all">Inclure les anciens articles</option></select></label>
-    <label>Couleur de la carte<select id="atlas-metric"><option value="taux">Part des articles modifiés</option><option value="intensite">Nombre moyen de modifications</option></select></label>
+  const example = atlasRows.find(a=>a.id==="D251-7"&&a.events.length>2)||atlasRows.find(a=>a.active&&a.events.length>2);
+  $("panel").innerHTML=`<div class="panel map-home">
+  <div class="atlas-search">
+    <label class="search">Rechercher un article<input id="atlas-q" type="search" autocomplete="off" placeholder="N° d’article, ex. ${esc(example?.id||atlasRows[0]?.id||"")}"></label>
+    ${example?`<button id="atlas-example" type="button">Voir l’exemple ${esc(example.id)}</button>`:""}
   </div>
   <div id="atlas-results"></div>
+  <div class="map-heading"><div><h2>Carte du code</h2><p>Choisis un bloc pour zoomer. Plus il est foncé, plus ses articles ont changé.</p></div>
+    <details id="atlas-options">
+      <summary>Options de la carte</summary>
+      <div class="atlas-controls">
+        <label>Périmètre<select id="atlas-scope"><option value="active">Articles de l’instantané</option><option value="all">Inclure les anciens articles</option></select></label>
+        <label>Couleur de la carte<select id="atlas-metric"><option value="taux">Part des articles modifiés</option><option value="intensite">Nombre moyen de modifications</option></select></label>
+      </div>
+    </details>
+  </div>
   <div class="atlas-grid">
     <section class="atlas-card">
       <div id="atlas-path" class="crumbs" aria-label="Périmètre de la carte"></div>
@@ -136,11 +145,13 @@ function renderAtlas(){
     const pairs = related(a,base(),"dates"), native = atlas.actes ? related(a,base(),"actes") : [];
     const mode = native.length ? "actes":"dates", matches=native.length?native:pairs;
     const recent=a.events.at(-1), ids=recent[3].length?recent[3]:recent[2];
+    const diff = history?.articles.find(x=>x.numero===a.id);
     el.innerHTML=`<section class="atlas-card article-sheet">
       <p class="eyebrow">${esc(a.path.map(compact).join(" / "))}</p><h2>${esc(a.id)}</h2>
       <p class="article-stats">${amt(revisions(a),"modification","modifications")} ${atlasState.year?"en "+atlasState.year:"depuis l’état initial"} · ${a.active?"Dans l’instantané":"Absent de l’instantané"} ${a.words?"· "+amt(a.words,"mot","mots"):""}</p>
       ${a.preview?`<p class="excerpt">${esc(a.preview)}${a.preview.length>=300?"…":""}</p>`:""}
       <p>${ids.map(id=>versionLink(id,"Lire sur Légifrance")).join(" · ")}</p>
+      ${diff?`<details class="article-diff"><summary>Comparer les versions du ${date(history.avant)} et du ${date(history.apres)}</summary>${compactDiff(diff)}</details>`:""}
       <div class="article-grid">
       <div><h3>Historique de l’article</h3><ol class="version-steps">${a.events.slice().reverse().map(([d,k,b,c])=>`<li><strong>${date(d)}</strong><span>${labels[k]}${d===atlas.debut?" (état initial)":""}</span><small>${[...b.map(id=>versionLink(id,"Avant")),...c.map(id=>versionLink(id,"Après"))].join(" · ")}</small></li>`).join("")}</ol></div>
       <div><h3>${mode==="actes"?"Actes modificateurs communs":"Dates d’effet communes"}</h3>
@@ -216,6 +227,7 @@ function renderAtlas(){
   $("atlas-reset").onclick=()=>{atlasState.year="";draw();};
   $("atlas-metric").onchange=e=>{atlasState.metric=e.target.value;draw();};
   $("atlas-scope").onchange=e=>{atlasState.scope=e.target.value;atlasState.path=[];atlasState.direct=false;atlasState.selected=null;draw();};
+  if(example) $("atlas-example").onclick=()=>show(example);
   $("atlas-q").oninput=e=>{
     const term=norm(e.target.value);
     const choices=term?atlasRows.filter(a=>a.key.includes(term)).sort((a,b)=>Number(b.key===term)-Number(a.key===term)||b.active-a.active||a.id.length-b.id.length).slice(0,12):[];
