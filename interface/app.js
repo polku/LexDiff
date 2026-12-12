@@ -27,50 +27,63 @@ function compactDiff(x){
   </div>`;
 }
 
-function renderGroups() {
+function linkedByAct(article){
+  return D.couplage?.paires.some(p=>p.a.numero===article || p.b.numero===article);
+}
+function renderGroups(article="") {
   const bundle = D.couplage;
-  const g = bundle.groupes[0];
-  const lead = `Les actes publiés servent à retrouver les articles qui évoluent ensemble. Extrait analysé : ${bundle.versions} versions et ${bundle.actes_retenus} actes.`;
-  if (!g) {
-    $("panel").innerHTML = h("01 / RÉFORMES", "Articles qui évoluent ensemble", lead) + "<p>Aucun groupe dans cet extrait.</p></div>";
-    return;
-  }
-  const linkPairs = bundle.paires;
-  const pairId = (a,b) => [a,b].sort().join("|");
-  const inGroup = new Map(g.paires.map((p,i)=>[pairId(p.a.numero,p.b.numero),i]));
-  const labels = g.articles.map(a=>a.numero);
-  const matrix = labels.map(a=>`<tr><th scope="row">${esc(a)}</th>${labels.map(b=>{
-    if (a===b) return '<td class="diag">—</td>';
-    const i = inGroup.get(pairId(a,b)), p=g.paires[i];
-    return `<td><button data-pair="${i}" style="background:hsl(151 25% ${97-28*p.jaccard}%)" aria-pressed="false" aria-label="${esc(a+" et "+b+" : "+p.actes_communs+" actes communs sur "+p.actes_union)}">${p.actes_communs}/${p.actes_union}</button></td>`;
-  }).join("")}</tr>`).join("");
-  const other = linkPairs.filter(p=>!inGroup.has(pairId(p.a.numero,p.b.numero)));
-  $("panel").innerHTML = h("01 / RÉFORMES", "Articles qui évoluent ensemble", lead) + `
-    <div class="group-grid">
-      <section class="card"><p class="eyebrow">GROUPE 01 · ${labels.length} ARTICLES</p>
-        <h3>Procédure de sanction de la CRE</h3>
-        <div class="scroll"><table aria-label="Matrice des actes communs">
+  const groups=bundle.groupes, labelsFor=g=>g.articles.map(a=>a.numero);
+  const known=g=>bundle.code==="LEGITEXT000023983208"&&labelsFor(g).join("|")==="L134-25|L134-26|L134-29";
+  const label=g=>known(g)?"Procédure de sanction de la CRE":labelsFor(g).slice(0,3).join(", ")+(g.articles.length>3?"…":"");
+  const pairMatch=(p)=>[p.a.numero,p.b.numero].some(n=>norm(n)===norm(article));
+  const lead = `On rapproche uniquement les articles modifiés par les mêmes lois, décrets ou ordonnances. ${bundle.extrait===false?"Archives chargées":"Extrait analysé"} : ${num(bundle.versions)} versions, ${num(bundle.actes_retenus)} textes retenus.`;
+  const groupOf=article?groups.findIndex(g=>g.articles.some(a=>norm(a.numero)===norm(article))):-1;
+  let index=Math.max(0,groupOf);
+  const inAnyGroup=new Set(groups.flatMap(g=>g.paires.map(p=>[p.a.numero,p.b.numero].sort().join("|"))));
+  const linkPairs=bundle.paires.filter(p=>!inAnyGroup.has([p.a.numero,p.b.numero].sort().join("|")));
+  const scope=article?`<p class="action-scope">Actes communs pour <b>${esc(article)}</b> · <a href="#groupes">Voir tous les groupes</a></p>`:"";
+  $("panel").innerHTML=h("TEXTES MODIFICATEURS","Articles touchés par les mêmes textes",lead)+scope+`
+    ${bundle.extrait===false?"":'<p class="callout">Cette vue ne couvre pas encore tout le code. Les liens ci-dessous sont vérifiés dans l’extrait.</p>'}
+    ${groups.length>1?`<label class="group-choice">Choisir un groupe<select id="group-choice">${groups.map((g,i)=>`<option value="${i}">${esc(label(g))} · ${num(g.articles.length)} articles</option>`).join("")}</select></label>`:""}
+    <div id="act-group"></div>
+    ${linkPairs.length?`<details class="card"${article&&linkPairs.some(pairMatch)?" open":""}><summary>${linkPairs.length} liens en dehors des groupes</summary>
+      <div class="body">${linkPairs.slice().sort((a,b)=>Number(pairMatch(b))-Number(pairMatch(a))).map(p=>`<p><b>${esc(p.a.numero)} / ${esc(p.b.numero)}</b> · ${p.actes_communs}/${p.actes_union} actes communs. ${p.sources.map(s=>href(s.url,date(s.date_signature)||s.id)).join(" · ")}</p>`).join("")}</div></details>`:""}</div>`;
+  function draw(){
+    const g=groups[index];
+    if(!g){$("act-group").innerHTML="<p>Aucun groupe dans les données chargées.</p>";return;}
+    const labels=labelsFor(g), pairId=(a,b)=>[a,b].sort().join("|");
+    const indexes=new Map(g.paires.map((p,i)=>[pairId(p.a.numero,p.b.numero),i]));
+    const matrix = labels.map(a=>`<tr><th scope="row">${esc(a)}</th>${labels.map(b=>{
+      if(a===b)return '<td class="diag">—</td>';
+      const i=indexes.get(pairId(a,b)),p=g.paires[i];
+      return `<td><button data-pair="${i}" style="background:hsl(151 25% ${97-28*p.jaccard}%)" aria-pressed="false" aria-label="${esc(a+" et "+b+" : "+p.actes_communs+" textes communs sur "+p.actes_union)}">${p.actes_communs}/${p.actes_union}</button></td>`;
+    }).join("")}</tr>`).join("");
+    $("act-group").innerHTML=`<div class="group-grid">
+      <section class="card"><p class="eyebrow">${labels.length} ARTICLES</p><h3>${esc(label(g))}</h3>
+        <div class="scroll"><table aria-label="Matrice des textes modificateurs communs">
         <thead><tr><th>Article</th>${labels.map(x=>'<th scope="col">'+esc(x)+'</th>').join("")}</tr></thead>
         <tbody>${matrix}</tbody></table></div>
-        <p class="micro">Sélectionnez une case. Exemple : 5/10 signifie 5 actes communs sur les 10 qui ont modifié au moins un des deux articles dans l’extrait.</p>
+        <p class="micro">Choisis une case pour voir les textes. 5/10 signifie que 5 des 10 textes relevés ont modifié les deux articles.</p>
       </section>
-      <section class="card pitch" id="pair-detail" aria-live="polite"></section>
-    </div>
-    <div class="callout">Un groupe rapproche des articles pour les lire. Il ne prouve pas qu’il faut les fusionner ou les déplacer.</div>
-    <details class="card"><summary>${other.length} liens restent en dehors du groupe</summary>
-      <div class="body">${other.map(p=>`<p><b>${esc(p.a.numero)} / ${esc(p.b.numero)}</b> · ${p.actes_communs}/${p.actes_union} actes communs. ${p.sources.map(s=>href(s.url,date(s.date_signature)||s.id)).join(" · ")}</p>`).join("")}</div>
-    </details></div>`;
-  function select(index){
-    const p=g.paires[index];
-    if(!p) return;
-    document.querySelectorAll("[data-pair]").forEach(b=>b.setAttribute("aria-pressed", String(+b.dataset.pair===index)));
-    $("pair-detail").innerHTML=`<p class="eyebrow">TEXTES SOURCES</p><h3>${esc(p.a.numero)} × ${esc(p.b.numero)}</h3>
-      <p><b>${p.actes_communs} actes communs</b> sur ${p.actes_union} au total.</p>
-      <ol class="act-list">${p.sources.map(s=>`<li>${href(s.url, date(s.date_signature)||s.id)}</li>`).join("")}</ol>
-      <p class="micro">Dates de signature dans les liens LEGI, pas dates d’entrée en vigueur.</p>`;
+      <section class="card pitch" id="pair-detail" aria-live="polite"></section></div>
+      <p class="micro">Un groupe indique quels articles lire ensemble, pas lesquels fusionner.</p>`;
+    function select(i){
+      const p=g.paires[i];
+      if(!p)return;
+      document.querySelectorAll("[data-pair]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.pair===i)));
+      $("pair-detail").innerHTML=`<p class="eyebrow">TEXTES SOURCES</p><h3>${esc(p.a.numero)} × ${esc(p.b.numero)}</h3>
+        <p><b>${p.actes_communs} textes communs</b> sur ${p.actes_union} au total.</p>
+        <ol class="act-list">${p.sources.map(s=>`<li>${href(s.url,date(s.date_signature)||s.id)}</li>`).join("")}</ol>
+        <p class="micro">Dates de signature des textes sources.</p>`;
+    }
+    document.querySelectorAll("[data-pair]").forEach(b=>b.addEventListener("click",()=>select(+b.dataset.pair)));
+    select(Math.max(0,g.paires.findIndex(pairMatch)));
   }
-  document.querySelectorAll("[data-pair]").forEach(b=>b.addEventListener("click",()=>select(+b.dataset.pair)));
-  select(0);
+  if($("group-choice")){
+    $("group-choice").value=String(index);
+    $("group-choice").onchange=e=>{index=+e.target.value;draw();};
+  }
+  draw();
 }
 
 function listFilter(items, getText, getCategory, render, categories, initial="") {
@@ -149,13 +162,16 @@ function renderReview(article=""){
 }
 
 /* CARTE */
-const routes = history ? {carte:renderAtlas,groupes:renderGroups,historique:renderHistory,actions:renderReview} : {carte:renderAtlas};
+const routes={carte:renderAtlas};
+if(history)Object.assign(routes,{historique:renderHistory,actions:renderReview});
+if(D.couplage)routes.groupes=renderGroups;
+document.querySelectorAll("[data-view]").forEach(a=>a.hidden=!Object.hasOwn(routes,a.dataset.view));
 function route(moveFocus=false){
   const [raw,query]=location.hash.slice(1).split("?",2);
   const at=raw==="revue"?"actions":raw;
   const selected=Object.hasOwn(routes,at)?at:"carte";
   const actions=selected==="actions";
-  $("visual-views").hidden=actions||!history;
+  $("visual-views").hidden=actions||Object.keys(routes).length===1;
   document.querySelectorAll("[data-workspace]").forEach(a=>{
     if(a.dataset.workspace===(actions?"actions":"explorer"))a.setAttribute("aria-current","page");
     else a.removeAttribute("aria-current");
@@ -166,6 +182,7 @@ function route(moveFocus=false){
   });
   const article=new URLSearchParams(query||"").get("article")?.slice(0,100)||"";
   if(actions)renderReview(article);
+  else if(selected==="groupes")renderGroups(article);
   else routes[selected]();
   if(moveFocus && Object.hasOwn(routes,at)){
     $("panel").focus({preventScroll:true});

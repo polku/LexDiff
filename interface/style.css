@@ -140,3 +140,5 @@ footer{padding:1.3rem 0 2rem;border-top:1px solid var(--line);color:var(--muted)
   .visual-views a{font-size:.77rem;padding:.42rem .24rem}.visual-views{gap:.15rem .36rem}
 }
 .lifecycle-review{margin-top:.7rem}
+.article-history{border-top:1px solid var(--line);margin-top:1rem;padding-top:1rem}
+.group-choice{max-width:38ch;margin:.75rem 0}.group-choice select{width:100%}

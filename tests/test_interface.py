@@ -24,6 +24,13 @@ class InterfaceTests(unittest.TestCase):
         self.assertIn('aria-label="Vues d’exploration"', html)
         self.assertNotIn('id="analyses"', html)
 
+    def test_visual_grouping_comes_from_observed_acts_only(self):
+        html = render({"carte": {}})
+        self.assertIn("Matrice des textes modificateurs communs", html)
+        self.assertNotIn("atlas-clusters", html)
+        self.assertNotIn("Dates d’effet communes", html)
+        self.assertIn("Historique de l’article", html)
+
     def test_standalone_html_serializes_literal_text_safely(self):
         payload = {"texte": "</script><img src=x onerror=alert(1)> é"}
         content = render(payload)

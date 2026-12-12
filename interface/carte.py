@@ -4,7 +4,6 @@ from datetime import date
 import re
 
 from corpus import typed
-from linter import normalize
 
 
 def outline(section):
@@ -57,19 +56,3 @@ def history(header, rows):
         out.append([number, p, len(active), events, len(proof[0].text.split()) if len(proof)==1 else 0, preview])
     return {"debut":min(batches, default=header["snapshot"]), "chemins":paths, "articles":out,
             "jours":dict(sorted(batches.items())), "titre":header.get("titre", header["code"])}
-
-
-def joint_acts(raw, snapshot, numbers):
-    """Keep actual LEGI source IDs, not inferred dates; filter only at snapshot."""
-    from couplage import observations
-    by_act = {}
-    for row in observations(raw):
-        day = row["date_signature"]
-        if normalize(row["numero"]) not in numbers or (day and day > snapshot):
-            continue
-        a = by_act.setdefault(row["acte"], [set(), set()])
-        if day:
-            a[0].add(day)
-        a[1].add(normalize(row["numero"]))
-    return [[ident, next(iter(days), ""), sorted(ns)]
-            for ident, (days, ns) in sorted(by_act.items()) if len(days) <= 1]

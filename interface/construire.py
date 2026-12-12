@@ -8,7 +8,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
-from interface.carte import history, joint_acts
+from interface.carte import history
 from comparer import compare
 from corpus import read
 from couplage import analyze, observations
@@ -30,29 +30,29 @@ def link_diff(x):
             "diff": [clipped(t) for t in x["diff"] if t[:1] in "+-" and not t.startswith(("+++", "---"))][:12]}
 
 
+def native_coupling(header, archives, *, excerpt):
+    native = materialize(list(archives), {header["code"]})
+    observed = (r for r in observations(native)
+                if not r["date_signature"] or r["date_signature"] <= header["snapshot"])
+    return analyze(observed) | {"versions": len(native), "extrait": excerpt, "code": header["code"]}
+
+
 def data(archives=(), corpus_file=None):
     docs, fixtures = ROOT / "exemples", ROOT / "donnees"
     header, rows = read(corpus_file or fixtures / "energie-2026-10-31.jsonl.gz")
     atlas = history(header, rows)
     if corpus_file:
-        if not archives:
-            return {"snapshot": header["snapshot"], "source": header["source"], "carte": atlas}
-        native = materialize(list(archives), {header["code"]})
-        atlas["actes"] = joint_acts(native, header["snapshot"], {a[0] for a in atlas["articles"]})
-        atlas["versions_xml"] = len(native)
-        return {"snapshot": header["snapshot"], "source": header["source"], "carte": atlas}
+        payload = {"snapshot": header["snapshot"], "source": header["source"], "carte": atlas}
+        if archives:
+            payload["couplage"] = native_coupling(header, archives, excerpt=False)
+        return payload
     last = date.fromisoformat(header["snapshot"])
     variants = compare(header, rows, date(2025, 1, 1), last)
     lifecycle = compare(header, rows, date(2026, 8, 15), date(2026, 8, 19),
                         lifecycle=load(docs / "echeances-energie.json"))
     real_links = [r for r in lifecycle["renvois"] if (r["article"], r["cible"]) == ("D321-30", "L143-6-1")]
     case = lifecycle["renvois_source_a_verifier"] + real_links
-    native = materialize([docs / "legi-delta-natif-extrait.tar.gz"], {ENERGIE})
-    groups = analyze(observations(native))
-    if archives:
-        raw = materialize(list(archives), {header["code"]})
-        atlas["actes"] = joint_acts(raw, header["snapshot"], {a[0] for a in atlas["articles"]})
-        atlas["versions_xml"] = len(raw)
+    groups = native_coupling(header, archives or [docs / "legi-delta-natif-extrait.tar.gz"], excerpt=not archives)
     review = rank(header, rows, last, top=300,
                   cache=json.loads((fixtures / "candidats-2026-10-31.json").read_text(encoding="utf-8")))
     proposal = json.loads((docs / "revue-D142-10.json").read_text(encoding="utf-8"))
@@ -62,7 +62,7 @@ def data(archives=(), corpus_file=None):
         "historique": {k: variants[k] for k in ("avant", "apres", "actifs_avant", "actifs_apres", "synthese")}
         | {"articles": [link_diff(x) for x in variants["articles"]]},
         "lifecycle": {"avant": lifecycle["avant"], "apres": lifecycle["apres"], "renvois": case},
-        "couplage": groups | {"versions": len(native)},
+        "couplage": groups,
         "revue": {k: review[k] for k in ("pistes", "total", "synthese")},
         "proposition": {"motif": proposal["constat"], "retouche": proposal["modification"],
                         "article": outcome["article"], "url": outcome["url"],
