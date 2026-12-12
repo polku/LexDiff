@@ -14,11 +14,14 @@ const h = (eyebrow, title, lead) => `<div class="panel"><p class="eyebrow">${eye
 const history = D.historique;
 $("snapshot").textContent = date(D.snapshot).toUpperCase();
 if (/^https:\/\//.test(D.source)) $("source").href = D.source;
+const atlas = D.carte;
+$("titre-code").textContent=atlas.titre;
 $("metrics").innerHTML = [
-  [history.actifs_apres, "articles dans l’instantané"],
-  [history.synthese.modification, "articles modifiés entre les deux dates"],
-  [D.couplage.paires.length, "paires dans l’extrait de couplage"]
+  [atlas.articles.reduce((n,a)=>n+a[2],0), "articles à la date du corpus"],
+  [atlas.articles.length, "numéros avec historique dans l’archive"],
+  [Object.keys(atlas.jours).length, "dates de changement observées"]
 ].map(([value,label]) => `<div class="metric"><strong>${num(value)}</strong><small>${esc(label)}</small></div>`).join("");
+if (!history) document.querySelectorAll("[data-nav]:not([data-nav=carte])").forEach(a=>a.hidden=true);
 
 function renderGroups() {
   const bundle = D.couplage;
@@ -125,10 +128,11 @@ function renderReview(){
       </div></details>`,Object.keys(D.revue.synthese));
 }
 
-const routes = {groupes:renderGroups,historique:renderHistory,revue:renderReview};
+/* CARTE */
+const routes = history ? {carte:renderAtlas,groupes:renderGroups,historique:renderHistory,revue:renderReview} : {carte:renderAtlas};
 function route(moveFocus=false){
   const at=location.hash.slice(1);
-  const selected=Object.hasOwn(routes,at)?at:"groupes";
+  const selected=Object.hasOwn(routes,at)?at:"carte";
   document.querySelectorAll("[data-nav]").forEach(a=> {
     if(a.dataset.nav===selected) a.setAttribute("aria-current","page");
     else a.removeAttribute("aria-current");

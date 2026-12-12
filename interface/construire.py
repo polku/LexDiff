@@ -8,6 +8,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
+from interface.carte import history, joint_acts
 from comparer import compare
 from corpus import read
 from couplage import analyze, observations
@@ -29,9 +30,17 @@ def link_diff(x):
             "diff": [clipped(t) for t in x["diff"] if t[:1] in "+-" and not t.startswith(("+++", "---"))][:12]}
 
 
-def data():
+def data(archives=(), corpus_file=None):
     docs, fixtures = ROOT / "exemples", ROOT / "donnees"
-    header, rows = read(fixtures / "energie-2026-10-31.jsonl.gz")
+    header, rows = read(corpus_file or fixtures / "energie-2026-10-31.jsonl.gz")
+    atlas = history(header, rows)
+    if corpus_file:
+        if not archives:
+            return {"snapshot": header["snapshot"], "source": header["source"], "carte": atlas}
+        native = materialize(list(archives), {header["code"]})
+        atlas["actes"] = joint_acts(native, header["snapshot"], {a[0] for a in atlas["articles"]})
+        atlas["versions_xml"] = len(native)
+        return {"snapshot": header["snapshot"], "source": header["source"], "carte": atlas}
     last = date.fromisoformat(header["snapshot"])
     variants = compare(header, rows, date(2025, 1, 1), last)
     lifecycle = compare(header, rows, date(2026, 8, 15), date(2026, 8, 19),
@@ -40,12 +49,16 @@ def data():
     case = lifecycle["renvois_source_a_verifier"] + real_links
     native = materialize([docs / "legi-delta-natif-extrait.tar.gz"], {ENERGIE})
     groups = analyze(observations(native))
+    if archives:
+        raw = materialize(list(archives), {header["code"]})
+        atlas["actes"] = joint_acts(raw, header["snapshot"], {a[0] for a in atlas["articles"]})
+        atlas["versions_xml"] = len(raw)
     review = rank(header, rows, last, top=300,
                   cache=json.loads((fixtures / "candidats-2026-10-31.json").read_text(encoding="utf-8")))
     proposal = json.loads((docs / "revue-D142-10.json").read_text(encoding="utf-8"))
     outcome = simulate(header, rows, proposal, last)
     return {
-        "snapshot": str(last), "source": header["source"],
+        "snapshot": str(last), "source": header["source"], "carte": atlas,
         "historique": {k: variants[k] for k in ("avant", "apres", "actifs_avant", "actifs_apres", "synthese")}
         | {"articles": [link_diff(x) for x in variants["articles"]]},
         "lifecycle": {"avant": lifecycle["avant"], "apres": lifecycle["apres"], "renvois": case},
@@ -64,15 +77,18 @@ def render(payload):
     html = (HERE / "gabarit.html").read_text(encoding="utf-8")
     # Replace the empty slot before injecting arbitrary source strings.
     return html.replace("/* STYLES */", (HERE / "style.css").read_text(encoding="utf-8"), 1).replace(
-        "/* APPLICATION */", (HERE / "app.js").read_text(encoding="utf-8"), 1).replace(
+        "/* APPLICATION */", (HERE / "app.js").read_text(encoding="utf-8").replace(
+            "/* CARTE */", (HERE / "carte.js").read_text(encoding="utf-8"), 1), 1).replace(
         "<!-- DONNEES -->", embed, 1)
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("-o", type=Path, default=ROOT / "LexDiff.html")
+    p.add_argument("--corpus", type=Path, help="Autre export normalisé de LexDiff")
+    p.add_argument("--archive-legi", type=Path, action="append", default=[], help="Stock XML, puis différentiels en ordre")
     args = p.parse_args()
-    args.o.write_text(render(data()), encoding="utf-8")
+    args.o.write_text(render(data(args.archive_legi, args.corpus)), encoding="utf-8")
     print(args.o)
 
 

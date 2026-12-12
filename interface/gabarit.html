@@ -11,23 +11,24 @@
 <body>
 <a class="skip" href="#contenu">Aller au contenu</a>
 <header class="top">
-  <div class="shell brandbar"><a class="brand" href="#groupes"><span class="mark" aria-hidden="true">§</span> LexDiff</a><span class="offline">ÉDITION LOCALE</span></div>
+  <div class="shell brandbar"><a class="brand" href="#carte"><span class="mark" aria-hidden="true">§</span> LexDiff</a><span class="offline">ÉDITION LOCALE</span></div>
 </header>
 <main id="contenu" class="shell">
   <div class="hero">
-    <p class="eyebrow"><span class="dot"></span> CODE DE L’ÉNERGIE · INSTANTANÉ <span id="snapshot"></span></p>
-    <h1>Le droit en mouvement<span>.</span></h1>
-    <p class="intro">Voyez quels articles évoluent ensemble, ce qui a changé et quelles pistes méritent une relecture.</p>
+    <p class="eyebrow"><span class="dot"></span> ARCHIVE LEGI · INSTANTANÉ <span id="snapshot"></span></p>
+    <h1 id="titre-code">Code de l’énergie</h1>
+    <p class="intro">Explorez les zones qui bougent, remontez aux versions et comparez les articles qui évoluent ensemble.</p>
     <div id="metrics" class="metrics"></div>
   </div>
   <nav class="tabs" aria-label="Vues de LexDiff">
-    <a href="#groupes" data-nav="groupes">01 <span>Articles liés</span></a>
-    <a href="#historique" data-nav="historique">02 <span>Historique</span></a>
-    <a href="#revue" data-nav="revue">03 <span>Pistes de revue</span></a>
+    <a href="#carte" data-nav="carte"><span>Carte du code</span></a>
+    <a href="#groupes" data-nav="groupes"><span>Pilote par actes</span></a>
+    <a href="#historique" data-nav="historique"><span>Diffs 2025–2026</span></a>
+    <a href="#revue" data-nav="revue"><span>Pistes de revue</span></a>
   </nav>
   <div id="panel" tabindex="-1"></div>
   <noscript>Activez JavaScript dans votre navigateur pour explorer le tableau de bord. Aucun accès réseau n’est nécessaire.</noscript>
-  <footer><span>LexDiff · Démonstration sur une archive datée</span><a id="source" href="#">Jeu de données utilisé ↗</a></footer>
+  <footer><span>LexDiff · Exploration d’une archive datée</span><a id="source" href="#">Jeu de données utilisé ↗</a></footer>
 </main>
 <script type="application/json" id="data"><!-- DONNEES --></script>
 <script>/* APPLICATION */</script>
