@@ -17,6 +17,7 @@ from echeances import load
 from linter import ENERGIE, materialize
 from reformer import simulate_package
 from generer import run as generate
+from regimes import analyze as detect_blocks
 from simuler import simulate
 from trier import rank
 
@@ -49,10 +50,12 @@ def data(archives=(), corpus_file=None, reforms_file=None, *, automatic=False):
     reforms = (simulate_package(header, rows, json.loads(dossier_file.read_text(encoding="utf-8")), last)
                if dossier_file else None)
     generated = generate(header, rows) if automatic else None
+    blocks = detect_blocks(header, rows) if automatic else None
     if corpus_file:
         payload = {"snapshot": header["snapshot"], "source": header["source"], "carte": atlas}
         if generated is not None:
             payload["propositions_auto"] = generated
+            payload["regimes"] = blocks
         if reforms:
             payload["reformes"] = reforms
         if archives:
@@ -83,6 +86,7 @@ def data(archives=(), corpus_file=None, reforms_file=None, *, automatic=False):
         "couplage": groups,
         "reformes": reforms,
         "propositions_auto": generated,
+        "regimes": blocks,
         "revue": {k: review[k] for k in ("pistes", "total", "synthese")},
         "proposition": {"motif": proposal["constat"], "retouche": proposal["modification"],
                         "article": outcome["article"], "url": outcome["url"],

@@ -241,11 +241,60 @@ function renderReforms(article, dossier, r, auto=false) {
   </section>`;
 }
 
-function renderReview(article="",dossier=""){
+function regimeScenario(v, title, abrogation=false) {
+  const b=v.bilan;
+  const blockers=b.alertes.length;
+  const count=blockers?new Set(b.alertes.map(x=>x.source)).size:0;
+  const changeBadge=blockers
+    ?tag(`${num(count)} article${count===1?"":"s"} à coordonner`,true)
+    :tag("Aucun nouveau renvoi non résolu détecté");
+  return `<section class="scenario" aria-label="${esc(title)}">
+    <h4>${esc(title)}</h4><p>${esc(v.strategie)}.</p>
+    <p>${changeBadge}</p>
+    ${abrogation?`<p class="micro">${blockers?"Abrogation brute, pas un texte prêt à adopter. Les articles dépendants sont conservés pour montrer ce qu’il reste à traiter.":"Simulation de suppression, pas une recommandation. Les autres codes, arrêtés et effets de fond restent à vérifier."}</p>`:""}
+    <p class="scenario-changes">${v.editions.map(e=>`${href(e.url,e.numero)} · ${e.operation==="abroger"?"abrogé":"réécrit"}`).join("<br>")}</p>
+    ${blockers?`<details class="scenario-alerts"><summary>Voir les renvois à traiter</summary>
+      <ul>${b.alertes.map(x=>`<li>${href(x.source,x.article)} → ${esc(x.renvoi)} : ${x.statut==="abrogé"?"cible supprimée":esc(x.statut)}</li>`).join("")}</ul></details>`:""}
+    <details class="scenario-diff"><summary>Voir le projet d’article</summary>
+      ${v.editions.map(e=>`<details class="card"><summary>${esc(e.numero)} · ${esc(e.operation)}</summary>
+      <div class="side body"><div><b>Texte source</b><p>${esc(e.avant)}</p></div><div><b>Projet</b>
+      <p>${e.apres?esc(e.apres):"Article abrogé dans ce scénario."}</p></div></div></details>`).join("")}
+    </details>
+  </section>`;
+}
+
+function renderRegimes(article, selected) {
+  const data=D.regimes;
+  if (!data) return "";
+  const visible=data.blocs.filter(b=>!article||norm(b.article)===norm(article)||
+    b.liens.some(x=>norm(x.source)===norm(article)));
+  if (!visible.length&&article) return "";
+  return `<section class="regime-zone" aria-label="Règles liées">
+    <p class="eyebrow">RÈGLES LIÉES · DÉTECTION AUTOMATIQUE</p>
+    <h3>Clarifier ou supprimer la règle ?</h3>
+    <p class="label">${num(data.articles_parcourus)} articles parcourus · ${num(data.total)} blocs repérés${data.total>data.blocs.length?` · ${num(data.blocs.length)} affichés`:""}. La détection suit les renvois explicites entre l’article de départ, ses exceptions ou ses sanctions.</p>
+    ${visible.length?"":'<p>Aucun bloc de ce type détecté dans le corpus.</p>'}
+    ${visible.map((b,i)=>`<details class="card regime-card" id="bloc-${esc(b.article)}"${selected===b.article||article||(!selected&&i===0)?" open":""}>
+      <summary><strong>${esc(b.article)}</strong> · ${esc(b.section.split(" - ").at(-1)||"Article de départ")}
+        <span class="micro"> · ${num(b.liens.length)} lien${b.liens.length===1?"":"s"} repéré${b.liens.length===1?"":"s"}</span></summary>
+      <div class="regime-content">
+        <p>Article de départ : ${href(b.url,b.article)}</p>
+        <div class="regime-evidence" aria-label="Textes qui forment le bloc">${b.liens.map(x=>`<details>
+          <summary>${tag(x.role)} ${href(x.url,x.source)}${x.source!==b.article?` → ${esc(b.article)}`:""}</summary>
+          <p>${esc(x.preuve)}</p></details>`).join("")}</div>
+        <div class="scenario-grid">${regimeScenario(b.clarification,"Conserver et clarifier")}${regimeScenario(b.suppression,"Supprimer la règle",true)}</div>
+        <p class="micro">Contrôle des renvois numérotés dans ce code seulement. Une absence d’alerte n’établit pas l’équivalence d’une rédaction ni la faisabilité d’une abrogation.</p>
+      </div>
+    </details>`).join("")}
+  </section>`;
+}
+
+function renderReview(article="",dossier="",bloc=""){
   const p=D.proposition;
   const showProposal=p&&(!article||norm(article)===norm(p.article));
   const scope=article?`<p class="action-scope">Revue de <b>${esc(article)}</b> · <a href="#actions">Afficher toutes les pistes</a></p>`:"";
   $("panel").innerHTML = h("REVUE DU CODE", "Que pourrait-on améliorer ?", "Ces pistes servent à préparer une revue. LexDiff ne change aucun texte.") + scope + `
+    ${renderRegimes(article,bloc)}
     ${renderReforms(article,dossier,D.propositions_auto,true)}
     ${renderReforms(article,dossier,D.reformes)}
     ${showProposal?`<section class="card pitch action-proposal">
@@ -294,13 +343,14 @@ function route(moveFocus=false){
   });
   const params=new URLSearchParams(query||"");
   const article=params.get("article")?.slice(0,100)||"";
-  if(actions)renderReview(article,params.get("dossier"));
+  if(actions)renderReview(article,params.get("dossier"),params.get("bloc"));
   else if(selected==="groupes")renderGroups(article);
   else routes[selected]();
   if(moveFocus && Object.hasOwn(routes,at)){
     $("panel").focus({preventScroll:true});
     window.scrollTo({top:0,behavior:"instant"});
   }
+  if(actions&&params.has("bloc"))$("bloc-"+params.get("bloc"))?.scrollIntoView({block:"start",behavior:"instant"});
   if(actions&&params.has("dossier")){
     $("reform-"+params.get("dossier"))?.scrollIntoView({block:"start",behavior:"instant"});
   }

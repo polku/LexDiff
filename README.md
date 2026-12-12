@@ -213,3 +213,14 @@ La démonstration Code de la route s’appuie sur les articles XML du stock LEGI
 du 8 novembre 2026, reconstruits au 31 octobre 2026. Pour un autre code,
 `python corpus_natif.py ARCHIVE --code CID --titre TITRE --source URL_DILA --date AAAA-MM-JJ -o corpus.jsonl.gz`
 convertit les articles sélectionnés par CID sans choisir de chapitre.
+
+Le même lancement `--generer` propose aussi des **règles liées** : le moteur
+cherche dans tout le corpus des renvois explicites entre un article, des
+exceptions et des sanctions. Pour chaque bloc affiché, il compile deux
+simulations indépendantes. La première rapproche une exception entièrement
+dédiée si ses renvois le permettent, ou rend les dépendances visibles sans
+déplacer de règle. La seconde retire l’article de départ et les articles
+annexes strictement dédiés ; elle conserve les dispositions mixtes et affiche
+les renvois qui nécessitent encore un travail de coordination. Les références
+par plages ne servent pas à attribuer un rôle à tous leurs articles. Les
+résultats nécessitent une validation juridique, y compris sans alerte.

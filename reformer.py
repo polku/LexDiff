@@ -13,7 +13,7 @@ def fingerprint(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def simulate_package(header, rows, model, at):
+def simulate_package(header, rows, model, at, *, allow_single=False):
     """Simule des réécritures et abrogations, sans changer les sources."""
     if at > date.fromisoformat(header["snapshot"]):
         raise ValueError("Instantané trop ancien pour la date de simulation.")
@@ -47,8 +47,9 @@ def simulate_package(header, rows, model, at):
         changes = {}
         editions = []
         touches = variant["editions"]
-        if not 2 <= len(touches) <= 40 or not variant["verifications"]:
-            raise ValueError("Prévoir 2 à 40 articles et des points à vérifier.")
+        minimum = 1 if allow_single else 2
+        if not minimum <= len(touches) <= 40 or not variant["verifications"]:
+            raise ValueError(f"Prévoir {minimum} à 40 articles et des points à vérifier.")
         for edit in touches:
             a = selected.get(edit["id"])
             if (a is None or a.id in changes or active_numbers[a.num] != 1
