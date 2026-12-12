@@ -39,6 +39,10 @@ python lexdiff.py trier donnees/energie-2026-10-31.jsonl.gz --cache donnees/cand
 
 Sans modèle, le tri cherche des textes identiques et des formulations alignées qui diffèrent par des valeurs dans les mêmes unités. Pour élargir la recherche, utiliser un `--cache` compatible, ou `--vectors` pour des embeddings de ce corpus. Avec un modèle, les quantités non alignées sont des indices faibles, jamais des règles déclarées incompatibles. Les sections différentes, exceptions et restrictions abaissent la priorité. Appliquer le même outil à tout corpus LEGI normalisé. Voir [le bilan du tri](exemples/bilan-tri.md).
 
+## Documenter le rôle de passages précis
+
+`lexdiff.py documenter` rattache des annotations de revue (objectif, mise en œuvre, rapport ou obligation) à des passages exacts dans un ou plusieurs corpus. Un passage absent ou ambigu reste non qualifié. [Exemple : deux seuils de 40 % qui ne mesurent pas la même chose](exemples/bilan-clauses.md).
+
 ## Comparer deux dates et simuler une modification
 
 Le comparateur travaille sur un **seul corpus normalisé qui conserve ses versions historiques**. Il aligne les numéros dans le code choisi, affiche les passages ajoutés ou retirés dans le texte et réévalue les renvois des versions sources communes aux deux dates. Ajoute des corpus via `--index-corpus` (répétable) pour inclure leurs renvois vers le code étudié. Avec `--html`, le rapport s’ouvre hors ligne sur ordinateur ou sur mobile, sans serveur ni JavaScript.

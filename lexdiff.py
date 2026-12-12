@@ -13,6 +13,7 @@ import tarfile
 from analyse_code import analyze, view
 from catalogue import catalogue, identifier, registry
 import comparer
+import documenter
 import simuler
 import trier
 from linter import DILA, DEFAULT_NAMES, load
@@ -81,6 +82,7 @@ def main():
     comparer.configure(sub.add_parser("comparer", help="comparer deux dates d’un corpus normalisé"))
     simuler.configure(sub.add_parser("simuler", help="mesurer l’effet d’une retouche sur ses renvois"))
     trier.configure(sub.add_parser("trier", help="prioriser les répétitions et écarts à relire"))
+    documenter.configure(sub.add_parser("documenter", help="rattacher des annotations de revue aux passages"))
     a=p.parse_args()
     try:
         if a.command=="comparer":
@@ -89,6 +91,8 @@ def main():
             return simuler.run(a)
         if a.command=="trier":
             return trier.run(a)
+        if a.command=="documenter":
+            return documenter.run(a)
         # Si fourni, le catalogue évite de relire le stock pour ses seules notices.
         entries=json.loads(a.catalogue.read_text()) if a.catalogue else catalogue(a.sources,a.instantane)
         header,rows,others=select_archives(a.sources,entries,a.code,getattr(a,"indexer",[]),a.instantane)
