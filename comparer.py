@@ -14,6 +14,7 @@ import sys
 
 from catalogue import registry as names_for
 from corpus import read, typed
+import echeances
 from linter import Article, DEFAULT_NAMES, audit
 
 
@@ -40,7 +41,7 @@ def section_changed(before: dict, after: dict) -> bool:
             else before["section"] != after["section"])
 
 
-def compare(header, rows, before: date, after: date, *, supporting=(), registry=None):
+def compare(header, rows, before: date, after: date, *, supporting=(), registry=None, lifecycle=None):
     if before >= after:
         raise ValueError("--avant doit précéder --apres.")
     extra = list(supporting)
@@ -56,6 +57,8 @@ def compare(header, rows, before: date, after: date, *, supporting=(), registry=
     lookup = {a.url: a for a in articles}
     if len(lookup) != len(articles):
         raise ValueError("Identifiant de version présent dans plusieurs corpus.")
+    discrepancies = echeances.detect(lookup, lifecycle, before, after) if lifecycle else {}
+    uncertain_refs = []
     names = {**DEFAULT_NAMES, **names_for(codes), **(registry or {})}
 
     def scan(at):
@@ -121,14 +124,23 @@ def compare(header, rows, before: date, after: date, *, supporting=(), registry=
             continue
         if successor.status == "résolu" and not affected.intersection(ref.targets):
             continue
-        impact.append({"source_code": lookup[ref.source].code, "article": ref.article,
+        item = {"source_code": lookup[ref.source].code, "article": ref.article,
                        "source": ref.source, "cible": ref.ref, "extrait": ref.excerpt,
-                       "avant": asdict(ref), "apres": asdict(successor)})
+                "avant": asdict(ref), "apres": asdict(successor)}
+        discrepancy = discrepancies.get(ref.source)
+        if discrepancy and str(after) in discrepancy["dates_en_ecart"]:
+            uncertain_refs.append(item | {"ecart_source": discrepancy})
+        else:
+            impact.append(item)
     impact.sort(key=lambda i: (i["apres"]["status"] == "résolu", i["source_code"], i["article"], i["cible"], i["extrait"]))
-    return {"provenance": header, "index_externes": [h for h, _ in extra],
+    result = {"provenance": header, "index_externes": [h for h, _ in extra],
             "avant": str(before), "apres": str(after),
             "actifs_avant": sum(map(len, old.values())), "actifs_apres": sum(map(len, new.values())),
             "synthese": dict(Counter(c["type"] for c in changes)), "articles": changes, "renvois": impact}
+    if lifecycle is not None:
+        result["ecarts_statut_source"] = list(discrepancies.values())
+        result["renvois_source_a_verifier"] = uncertain_refs
+    return result
 
 
 DISCLAIMER = ("Comparaison des versions applicables aux deux dates dans les données chargées. "
@@ -153,6 +165,18 @@ def report(result):
                    f"{a['status']} ({old_links}) → {b['status']} ({new_links}).")
     if not result["renvois"]:
         out.append("Aucun renvoi touché identifié selon ces critères.")
+    if result.get("ecarts_statut_source"):
+        out += ["", "## Applicabilité des sources à vérifier", "",
+                "Le corpus n’a pas été modifié. Les dates et statuts archivés restent visibles.", ""]
+        for x in result["ecarts_statut_source"]:
+            info = x["echeance_documentee"]
+            links = ", ".join(f"[preuve {i}]({u})" for i, u in enumerate(info["sources"], 1))
+            status = x["etat_corpus"]
+            out.append(f"- [{x['numero']}]({x['url']}) : {status} dans le corpus ; "
+                       f"fin {x['fin_corpus'] or 'non renseignée'} ; échéance {info['date']} ({links}).")
+        for i in result["renvois_source_a_verifier"]:
+            state = i["apres"]["status"]
+            out.append(f"- [{i['article']}]({i['source']}) → {i['cible']} : cible {state} ; source à vérifier.")
     out += ["", "## Articles", ""]
     for c in result["articles"]:
         refs = " → ".join(f"[{v['id']}]({v['url']})" for v in (c["avant"], c["apres"]) if v)
@@ -200,6 +224,18 @@ def html_report(result):
         parts.append("</ul>")
     else:
         parts.append("<p>Aucun renvoi touché identifié selon ces critères.</p>")
+    if result.get("ecarts_statut_source"):
+        parts.append('<h2>Applicabilité des sources à vérifier</h2><ul>')
+        for x in result["ecarts_statut_source"]:
+            info = x["echeance_documentee"]
+            links = ", ".join(f'<a href="{e(u)}">preuve {i}</a>' for i, u in enumerate(info["sources"], 1))
+            parts.append(f'<li><a href="{e(x["url"])}">{e(x["numero"])}</a> : {e(x["etat_corpus"])} dans le corpus ; '
+                         f'fin {e(x["fin_corpus"] or "non renseignée")} ; échéance {e(info["date"])} ({links}). '
+                         f'{e(info["motif"])}</li>')
+        for i in result["renvois_source_a_verifier"]:
+            parts.append(f'<li><a href="{e(i["source"])}">{e(i["article"])}</a> → {e(i["cible"])} : '
+                         f'cible {e(i["apres"]["status"])} ; source à vérifier.</li>')
+        parts.append("</ul>")
     parts.append('<h2 id="articles">Articles</h2>')
     for c in result["articles"]:
         title = f"{c['numero'] or 'Sans numéro'} · {c['type']}"
@@ -228,6 +264,7 @@ def configure(parser):
     parser.add_argument("--apres", type=date.fromisoformat, required=True)
     parser.add_argument("--index-corpus", action="append", type=Path, default=[])
     parser.add_argument("--catalogue", type=Path)
+    parser.add_argument("--echeances", type=Path, help="fichier JSON d’échéances relues et sourcées")
     parser.add_argument("--json", type=Path, required=True)
     parser.add_argument("--rapport", type=Path, required=True)
     parser.add_argument("--html", type=Path)
@@ -238,10 +275,11 @@ def run(args):
     index = [read(p) for p in args.index_corpus]
     cats = names_for(json.loads(args.catalogue.read_text(encoding="utf-8"))) if args.catalogue else None
     outputs = [p.resolve() for p in (args.json, args.rapport, args.html) if p]
-    inputs = {p.resolve() for p in [args.corpus, *args.index_corpus, args.catalogue] if p}
+    inputs = {p.resolve() for p in [args.corpus, *args.index_corpus, args.catalogue, args.echeances] if p}
     if len(outputs) != len(set(outputs)) or set(outputs) & inputs:
         raise ValueError("Choisir des fichiers de sortie distincts des entrées et entre eux.")
-    result = compare(header, rows, args.avant, args.apres, supporting=index, registry=cats)
+    notes = echeances.load(args.echeances) if args.echeances else None
+    result = compare(header, rows, args.avant, args.apres, supporting=index, registry=cats, lifecycle=notes)
     args.json.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     args.rapport.write_text(report(result), encoding="utf-8")
     if args.html:

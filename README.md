@@ -57,6 +57,8 @@ python lexdiff.py simuler donnees/energie-2026-10-31.jsonl.gz --proposition exem
 
 Voir [le bilan comparateur et simulation](exemples/bilan-comparateur.md).
 
+Avec `comparer --echeances fichier.json`, signale à part les divergences sourcées sur la fin d’application d’une version encore active dans le corpus. [Exemple reproductible](exemples/bilan-echeances.md).
+
 ## Lancer l'audit sur le code entier (instantané fourni)
 
 Python 3.11 ou plus récent. La commande principale fonctionne sans installer de dépendances :
