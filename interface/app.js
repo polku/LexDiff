@@ -18,7 +18,7 @@ if (/^https:\/\//.test(D.source)) $("source").href = D.source;
 const atlas = D.carte;
 $("titre-code").textContent = atlas.titre;
 $("active-count").textContent = num(atlas.articles.reduce((n,a)=>n+a[2],0))+" articles dans l’archive à cette date";
-$("analyses").hidden = !history;
+$("workspaces").hidden = !history;
 
 function compactDiff(x){
   return `<div class="body"><p>${x.avant?href(x.avant,"Version avant"):""} ${x.avant&&x.apres?" · ":""} ${x.apres?href(x.apres,"Version après"):""}</p>
@@ -73,7 +73,8 @@ function renderGroups() {
   select(0);
 }
 
-function listFilter(items, getText, getCategory, render, categories) {
+function listFilter(items, getText, getCategory, render, categories, initial="") {
+  $("query").value=initial;
   $("filter").insertAdjacentHTML("beforeend",categories.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join(""));
   let limit = 20;
   const draw = () => {
@@ -91,8 +92,8 @@ const searchUI = (label) => `<div class="controls"><label class="search">${label
   <label>Catégorie<select id="filter"><option value="">Toutes</option></select></label></div>
   <p id="count" aria-live="polite" class="micro"></p><div class="cards" id="cards"></div><button id="more" class="more" type="button">Afficher 20 résultats de plus</button>`;
 
-function renderHistory(){
-  const stages = D.lifecycle.renvois.map(r=>{
+function lifecycleChecks(article){
+  const stages = D.lifecycle.renvois.filter(r=>!article||norm(r.article)===norm(article)).map(r=>{
     const d=r.ecart_source?.echeance_documentee;
     return `<section class="card"><p>${tag(d?"Source à vérifier":"Renvoi à relire",!!d)}</p>
       <h3>${href(r.source,r.article)} → ${href(r.apres.targets[0],r.cible)}</h3>
@@ -100,12 +101,16 @@ function renderHistory(){
        : "La cible est indiquée comme abrogée. Le renvoi reste dans les pistes à relire séparément, sans modification automatique."}</p>
       ${d?`<p class="micro">${d.sources.map((s,i)=>href(s,"Pièce "+(i+1))).join(" · ")}</p>`:""}</section>`;
   }).join("");
+  if(!stages)return "";
+  return `<details class="card lifecycle-review"><summary>Vérifier des renvois après une échéance</summary>
+    <p class="micro">Comparaison du ${date(D.lifecycle.avant)} au ${date(D.lifecycle.apres)}. Aucun retrait proposé ici.</p>
+    <div class="need">${stages}</div></details>`;
+}
+
+function renderHistory(){
   $("panel").innerHTML = h("02 / VERSIONS", "Ce qui a changé", `Du ${date(history.avant)} au ${date(history.apres)} · comparaison des articles applicables dans l’export.`) + `
     <div class="inline-list">${Object.entries(history.synthese).map(([k,v])=>'<span class="chip">'+num(v)+' '+esc(k)+'</span>').join("")}</div>
     <p class="micro">Disparition dans l’export ne veut pas forcément dire abrogation. Les extraits de diff sont abrégés.</p>
-    <h3 style="margin-top:1.15rem">Un cas de renvoi après échéance</h3>
-    <p class="micro">Comparaison ciblée : ${date(D.lifecycle.avant)} → ${date(D.lifecycle.apres)}.</p>
-    <div class="need">${stages}</div>
     ${searchUI("Rechercher un article modifié")}</div>`;
   listFilter(history.articles, x=>x.numero, x=>x.type, x=>`
     <details class="card"><summary>${esc(x.numero)} · ${esc(x.type)}</summary><div class="body"><p>
@@ -115,36 +120,53 @@ function renderHistory(){
     </div></details>`,Object.keys(history.synthese));
 }
 
-function renderReview(){
+function renderReview(article=""){
   const p=D.proposition;
-  $("panel").innerHTML = h("03 / LECTURE", "Pistes à examiner", "Chaque rapprochement est motivé. Un texte identique peut viser un autre périmètre.") + `
-    <section class="card pitch"><p class="eyebrow">EXEMPLE DE RETOUCHE SIMULÉE</p><h3>${href(p.url,p.article)} · renvoi à une disposition abrogée</h3>
-    <div class="side"><div><b>Texte source</b><p>${esc(p.retouche.avant)}</p></div><div><b>Retouche proposée</b><p>${esc(p.retouche.apres)}</p></div></div>
-    <p>${num(p.retire.length)} renvoi retiré dans la simulation · ${num(p.ajoute.length)} ajouté. Rien n’a été modifié dans le corpus.</p>
-    <p class="micro">${p.a_verifier.map(esc).join(" ")}</p></section>
-    ${searchUI("Rechercher dans les paires")}</div>`;
+  const showProposal=!article || norm(article)===norm(p.article);
+  const scope=article?`<p class="action-scope">Revue de <b>${esc(article)}</b> · <a href="#actions">Afficher toutes les pistes</a></p>`:"";
+  $("panel").innerHTML = h("REVUE DU CODE", "Que pourrait-on améliorer ?", "Ces pistes servent à préparer une revue. LexDiff ne change aucun texte.") + scope + `
+    ${showProposal?`<section class="card pitch action-proposal">
+      <p class="eyebrow">RETOUCHE SIMULÉE</p>
+      <h3>Retirer un renvoi obsolète dans ${href(p.url,p.article)}</h3>
+      <p>La simulation retire ${p.retire.map(esc).join(", ")} sans ajouter de renvoi. La proposition reste à valider.</p>
+      <details><summary>Voir le texte avant / après</summary>
+      <div class="side body"><div><b>Texte source</b><p>${esc(p.retouche.avant)}</p></div><div><b>Retouche proposée</b><p>${esc(p.retouche.apres)}</p></div></div>
+      <p class="micro">${p.a_verifier.map(esc).join(" ")}</p></details>
+    </section>`:""}
+    ${lifecycleChecks(article)}
+    <section class="action-review">
+      <p class="eyebrow">À VÉRIFIER</p><h3>Comparer des dispositions proches</h3>
+      <p class="label">Deux textes semblables peuvent viser des publics ou des territoires différents. Ce n’est pas une recommandation de fusion.</p>
+      ${searchUI("Chercher un article à relire")}
+    </section></div>`;
   listFilter(D.revue.pistes,x=>[x.a.numero,x.b.numero,x.a.extrait,x.b.extrait].join(" "),x=>x.categorie,
     x=>`<details class="card"><summary>${esc(x.a.numero)} / ${esc(x.b.numero)} · ${esc(x.categorie)}</summary>
       <div class="body"><p>${tag(x.priorite+" priorité")}</p>
         <p>${x.motifs.map(esc).join(" ")}</p>
         ${x.alertes_perimetre.length?"<p class='callout'>"+esc(x.alertes_perimetre.join(" · "))+"</p>":""}
         <div class="side">${[x.a,x.b].map(a=>`<div>${href(a.url,a.numero)}<p>${esc(a.extrait)}</p>${a.section.length?"<p class='micro'>"+esc(a.section.join(" / "))+"</p>":""}</div>`).join("")}</div>
-      </div></details>`,Object.keys(D.revue.synthese));
+      </div></details>`,Object.keys(D.revue.synthese),article);
 }
 
 /* CARTE */
-const routes = history ? {carte:renderAtlas,groupes:renderGroups,historique:renderHistory,revue:renderReview} : {carte:renderAtlas};
+const routes = history ? {carte:renderAtlas,groupes:renderGroups,historique:renderHistory,actions:renderReview} : {carte:renderAtlas};
 function route(moveFocus=false){
-  const at=location.hash.slice(1);
+  const [raw,query]=location.hash.slice(1).split("?",2);
+  const at=raw==="revue"?"actions":raw;
   const selected=Object.hasOwn(routes,at)?at:"carte";
-  document.querySelectorAll("[data-nav]").forEach(a=> {
-    if(a.dataset.nav===selected) a.setAttribute("aria-current","page");
+  const actions=selected==="actions";
+  $("visual-views").hidden=actions||!history;
+  document.querySelectorAll("[data-workspace]").forEach(a=>{
+    if(a.dataset.workspace===(actions?"actions":"explorer"))a.setAttribute("aria-current","page");
     else a.removeAttribute("aria-current");
   });
-  routes[selected]();
-  if(selected!=="carte"){
-    $("panel").insertAdjacentHTML("afterbegin",'<a class="back-to-map" href="#carte">Revenir à la carte</a>');
-  }
+  document.querySelectorAll("[data-view]").forEach(a=>{
+    if(a.dataset.view===selected)a.setAttribute("aria-current","page");
+    else a.removeAttribute("aria-current");
+  });
+  const article=new URLSearchParams(query||"").get("article")?.slice(0,100)||"";
+  if(actions)renderReview(article);
+  else routes[selected]();
   if(moveFocus && Object.hasOwn(routes,at)){
     $("panel").focus({preventScroll:true});
     window.scrollTo({top:0,behavior:"instant"});

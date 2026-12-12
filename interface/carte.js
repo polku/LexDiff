@@ -146,12 +146,16 @@ function renderAtlas(){
     const mode = native.length ? "actes":"dates", matches=native.length?native:pairs;
     const recent=a.events.at(-1), ids=recent[3].length?recent[3]:recent[2];
     const diff = history?.articles.find(x=>x.numero===a.id);
+    const hasAction = norm(D.proposition?.article||"")===a.key ||
+      D.revue?.pistes.some(x=>x.a.numero===a.id||x.b.numero===a.id) ||
+      D.lifecycle?.renvois.some(x=>x.article===a.id);
     el.innerHTML=`<section class="atlas-card article-sheet">
       <p class="eyebrow">${esc(a.path.map(compact).join(" / "))}</p><h2>${esc(a.id)}</h2>
       <p class="article-stats">${amt(revisions(a),"modification","modifications")} ${atlasState.year?"en "+atlasState.year:"depuis l’état initial"} · ${a.active?"Dans l’instantané":"Absent de l’instantané"} ${a.words?"· "+amt(a.words,"mot","mots"):""}</p>
       ${a.preview?`<p class="excerpt">${esc(a.preview)}${a.preview.length>=300?"…":""}</p>`:""}
       <p>${ids.map(id=>versionLink(id,"Lire sur Légifrance")).join(" · ")}</p>
       ${diff?`<details class="article-diff"><summary>Comparer les versions du ${date(history.avant)} et du ${date(history.apres)}</summary>${compactDiff(diff)}</details>`:""}
+      ${hasAction?`<p><a class="to-actions" href="#actions?article=${encodeURIComponent(a.id)}">Voir les pistes d’action pour ${esc(a.id)}</a></p>`:""}
       <div class="article-grid">
       <div><h3>Historique de l’article</h3><ol class="version-steps">${a.events.slice().reverse().map(([d,k,b,c])=>`<li><strong>${date(d)}</strong><span>${labels[k]}${d===atlas.debut?" (état initial)":""}</span><small>${[...b.map(id=>versionLink(id,"Avant")),...c.map(id=>versionLink(id,"Après"))].join(" · ")}</small></li>`).join("")}</ol></div>
       <div><h3>${mode==="actes"?"Actes modificateurs communs":"Dates d’effet communes"}</h3>
