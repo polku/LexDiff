@@ -9,8 +9,13 @@ class InterfaceTests(unittest.TestCase):
     def test_real_demo_uses_source_backed_inputs(self):
         payload = data()
         self.assertEqual(payload["historique"]["actifs_apres"], 3226)
-        self.assertEqual(payload["couplage"]["versions"], 28)
-        self.assertEqual(len(payload["couplage"]["groupes"]), 1)
+        acts = payload["couplage"]
+        self.assertFalse(acts["extrait"])
+        self.assertEqual(acts["actifs_corpus"], 3226)
+        self.assertEqual(acts["actifs_retrouves"], acts["actifs_corpus"])
+        self.assertGreater(acts["versions"], 6000)
+        self.assertGreater(len(acts["groupes"]), 1)
+        self.assertTrue(all(s["id"].startswith("JORFTEXT") for p in acts["paires"] for s in p["sources"]))
         self.assertEqual({r["article"]: bool(r.get("ecart_source")) for r in payload["lifecycle"]["renvois"]},
                          {"R143-5": True, "D321-30": False})
         self.assertEqual(payload["proposition"]["retire"], ["L631-2"])

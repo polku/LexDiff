@@ -30,27 +30,59 @@ function compactDiff(x){
 function linkedByAct(article){
   return D.couplage?.paires.some(p=>p.a.numero===article || p.b.numero===article);
 }
+function actTitle(s){
+  const kinds={LOI:"Loi",DECRET:"Décret",ORDONNANCE:"Ordonnance",ARRETE:"Arrêté"};
+  const kind=kinds[s.nature]||"Texte";
+  return s.nature||s.numero_texte ? [kind,s.numero_texte?"n° "+s.numero_texte:"",s.date_signature?"du "+date(s.date_signature):""].filter(Boolean).join(" ") : date(s.date_signature)||s.id;
+}
 function renderGroups(article="") {
   const bundle = D.couplage;
   const groups=bundle.groupes, labelsFor=g=>g.articles.map(a=>a.numero);
   const known=g=>bundle.code==="LEGITEXT000023983208"&&labelsFor(g).join("|")==="L134-25|L134-26|L134-29";
-  const label=g=>known(g)?"Procédure de sanction de la CRE":labelsFor(g).slice(0,3).join(", ")+(g.articles.length>3?"…":"");
+  const byNum = new Map(atlasRows.map(a=>[a.id,a]));
+  const labelCache=new Map();
+  function label(g){
+    if(known(g))return "Procédure de sanction de la CRE";
+    if(labelCache.has(g))return labelCache.get(g);
+    const paths=labelsFor(g).map(n=>byNum.get(n)?.path||[]);
+    const shared=paths[0].filter((_,i)=>paths.every(p=>p.slice(0,i+1).join("|")===paths[0].slice(0,i+1).join("|")));
+    const clean=shared.length>=3 ? compact(shared.at(-1)) : "";
+    const ids=labelsFor(g).slice(0,3).join(", ")+(g.articles.length>3?"…":"");
+    const display=clean && !/dispositions (générales|communes)/i.test(clean)?clean.slice(0,65)+" · "+ids:ids;
+    labelCache.set(g,display);
+    return display;
+  }
   const pairMatch=(p)=>[p.a.numero,p.b.numero].some(n=>norm(n)===norm(article));
   const lead = `On rapproche uniquement les articles modifiés par les mêmes lois, décrets ou ordonnances. ${bundle.extrait===false?"Archives chargées":"Extrait analysé"} : ${num(bundle.versions)} versions, ${num(bundle.actes_retenus)} textes retenus.`;
   const groupOf=article?groups.findIndex(g=>g.articles.some(a=>norm(a.numero)===norm(article))):-1;
   let index=Math.max(0,groupOf);
+  let otherLimit=25;
   const inAnyGroup=new Set(groups.flatMap(g=>g.paires.map(p=>[p.a.numero,p.b.numero].sort().join("|"))));
   const linkPairs=bundle.paires.filter(p=>!inAnyGroup.has([p.a.numero,p.b.numero].sort().join("|")));
   const scope=article?`<p class="action-scope">Actes communs pour <b>${esc(article)}</b> · <a href="#groupes">Voir tous les groupes</a></p>`:"";
-  $("panel").innerHTML=h("TEXTES MODIFICATEURS","Articles touchés par les mêmes textes",lead)+scope+`
-    ${bundle.extrait===false?"":'<p class="callout">Cette vue ne couvre pas encore tout le code. Les liens ci-dessous sont vérifiés dans l’extrait.</p>'}
-    ${groups.length>1?`<label class="group-choice">Choisir un groupe<select id="group-choice">${groups.map((g,i)=>`<option value="${i}">${esc(label(g))} · ${num(g.articles.length)} articles</option>`).join("")}</select></label>`:""}
+  const completeness = typeof bundle.actifs_retrouves==="number" ? `<p class="act-coverage"><b>${num(bundle.actifs_retrouves)} / ${num(bundle.actifs_corpus)} articles de l’instantané retrouvés dans le stock</b> · ${num(bundle.actifs_avec_acte)} numéros avec un acte identifié dans leur historique · ${num(groups.length)} groupes.</p>`:"";
+  $("panel").innerHTML=h("TEXTES MODIFICATEURS","Articles touchés par les mêmes textes",lead)+scope+completeness+`
+    ${bundle.extrait===false?"":'<p class="callout">Cette vue ne couvre pas encore tout le code. Les liens ci-dessous sont vérifiés dans les données chargées.</p>'}
+    ${groups.length>1?`<div class="controls group-controls"><label>Rechercher un groupe ou un article<input type="search" id="group-search" placeholder="Par ex. L. 134-25"></label>
+      <label class="group-choice">Groupe à afficher<select id="group-choice"></select></label></div><p id="group-count" class="micro" aria-live="polite"></p>`:""}
     <div id="act-group"></div>
-    ${linkPairs.length?`<details class="card"${article&&linkPairs.some(pairMatch)?" open":""}><summary>${linkPairs.length} liens en dehors des groupes</summary>
-      <div class="body">${linkPairs.slice().sort((a,b)=>Number(pairMatch(b))-Number(pairMatch(a))).map(p=>`<p><b>${esc(p.a.numero)} / ${esc(p.b.numero)}</b> · ${p.actes_communs}/${p.actes_union} actes communs. ${p.sources.map(s=>href(s.url,date(s.date_signature)||s.id)).join(" · ")}</p>`).join("")}</div></details>`:""}</div>`;
+    ${linkPairs.length?`<details class="card"${article&&linkPairs.some(pairMatch)?" open":""}><summary>${num(linkPairs.length)} liens ne formant pas un groupe</summary>
+      <div class="body" id="other-pairs"></div><button id="other-more" class="more" type="button">Afficher 25 autres liens</button></details>`:""}
+    <details class="card act-method"><summary>Comment les groupes sont calculés</summary>
+      <p>Pour relier deux articles, il faut au moins ${num(bundle.minimum)} textes sources en commun, représentant au moins ${num(Math.round(bundle.jaccard_min*100))} % de leurs textes modificateurs retenus. Dans un groupe, chaque paire doit passer ce test.</p>
+      <p>Les ${num(bundle.actes_ecartes_taille.length)} textes qui touchent plus de ${num(bundle.plafond)} articles sont écartés du regroupement : les grandes réformes ne suffisent pas à créer un lien entre tous les articles concernés. Un lien absent ne veut pas dire qu’aucun texte n’existe.</p>
+      ${bundle.source?`<p>${href(bundle.source,"Stock LEGI de la DILA")}</p>`:""}</details></div>`;
+  function drawOther(){
+    if(!$("other-pairs"))return;
+    const input=norm($("group-search")?.value||"");
+    const filtered=linkPairs.filter(p=>!input||[p.a.numero,p.b.numero].some(n=>norm(n).includes(input)))
+      .sort((a,b)=>Number(pairMatch(b))-Number(pairMatch(a)));
+    $("other-pairs").innerHTML=filtered.slice(0,otherLimit).map(p=>`<p><b>${esc(p.a.numero)} / ${esc(p.b.numero)}</b> · ${p.actes_communs}/${p.actes_union} actes communs. ${p.sources.map(s=>href(s.url,actTitle(s))).join(" · ")}</p>`).join("")||"<p>Aucun lien isolé pour cette recherche.</p>";
+    $("other-more").hidden=filtered.length<=otherLimit;
+  }
   function draw(){
     const g=groups[index];
-    if(!g){$("act-group").innerHTML="<p>Aucun groupe dans les données chargées.</p>";return;}
+    if(!g){$("act-group").innerHTML="<p>Aucun groupe dans cette sélection.</p>";return;}
     const labels=labelsFor(g), pairId=(a,b)=>[a,b].sort().join("|");
     const indexes=new Map(g.paires.map((p,i)=>[pairId(p.a.numero,p.b.numero),i]));
     const matrix = labels.map(a=>`<tr><th scope="row">${esc(a)}</th>${labels.map(b=>{
@@ -73,17 +105,29 @@ function renderGroups(article="") {
       document.querySelectorAll("[data-pair]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.pair===i)));
       $("pair-detail").innerHTML=`<p class="eyebrow">TEXTES SOURCES</p><h3>${esc(p.a.numero)} × ${esc(p.b.numero)}</h3>
         <p><b>${p.actes_communs} textes communs</b> sur ${p.actes_union} au total.</p>
-        <ol class="act-list">${p.sources.map(s=>`<li>${href(s.url,date(s.date_signature)||s.id)}</li>`).join("")}</ol>
+        <ol class="act-list">${p.sources.map(s=>`<li>${href(s.url,actTitle(s))}</li>`).join("")}</ol>
         <p class="micro">Dates de signature des textes sources.</p>`;
     }
     document.querySelectorAll("[data-pair]").forEach(b=>b.addEventListener("click",()=>select(+b.dataset.pair)));
     select(Math.max(0,g.paires.findIndex(pairMatch)));
   }
   if($("group-choice")){
-    $("group-choice").value=String(index);
+    function options(){
+      const q=norm($("group-search").value);
+      const found=groups.map((g,i)=>({g,i})).filter(({g})=>!q||norm(label(g)).includes(q)||labelsFor(g).some(n=>norm(n).includes(q)));
+      $("group-count").textContent=`${num(found.length)} groupe${found.length===1?"":"s"}`;
+      $("group-choice").innerHTML=found.map(({g,i})=>`<option value="${i}">${esc(label(g))} · ${num(g.articles.length)} articles</option>`).join("");
+      if(!found.some(x=>x.i===index))index=found[0]?.i??-1;
+      $("group-choice").disabled=!found.length;
+      $("group-choice").value=String(index);
+      otherLimit=25;drawOther();draw();
+    }
     $("group-choice").onchange=e=>{index=+e.target.value;draw();};
-  }
-  draw();
+    $("group-search").oninput=options;
+    options();
+  }else{draw();drawOther();}
+  if($("other-more"))$("other-more").onclick=()=>{otherLimit+=25;drawOther();};
+
 }
 
 function listFilter(items, getText, getCategory, render, categories, initial="") {

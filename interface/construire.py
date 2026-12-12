@@ -9,6 +9,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 from interface.carte import history
+from interface.index_actes import bundle, read_index
 from comparer import compare
 from corpus import read
 from couplage import analyze, observations
@@ -52,7 +53,14 @@ def data(archives=(), corpus_file=None):
                         lifecycle=load(docs / "echeances-energie.json"))
     real_links = [r for r in lifecycle["renvois"] if (r["article"], r["cible"]) == ("D321-30", "L143-6-1")]
     case = lifecycle["renvois_source_a_verifier"] + real_links
-    groups = native_coupling(header, archives or [docs / "legi-delta-natif-extrait.tar.gz"], excerpt=not archives)
+    stock_index = fixtures / "energie-actes-2026-10-31.json.gz"
+    if not archives and stock_index.exists():
+        indexed = read_index(stock_index)
+        if (indexed["code"], indexed["instantane"]) != (header["code"], header["snapshot"]):
+            raise ValueError("L’index des actes et le corpus ne correspondent pas.")
+        groups = bundle(indexed)
+    else:
+        groups = native_coupling(header, archives or [docs / "legi-delta-natif-extrait.tar.gz"], excerpt=not archives)
     review = rank(header, rows, last, top=300,
                   cache=json.loads((fixtures / "candidats-2026-10-31.json").read_text(encoding="utf-8")))
     proposal = json.loads((docs / "revue-D142-10.json").read_text(encoding="utf-8"))

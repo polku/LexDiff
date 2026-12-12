@@ -27,12 +27,13 @@ def observations(data):
                 continue
             stamp = link.get("datesignatexte", "")
             try:
-                at = date.fromisoformat(stamp)
+                at = None if stamp=="2999-01-01" else date.fromisoformat(stamp)
             except ValueError:
                 at = None
             yield {"acte": act, "date_signature": str(at) if at else None,
                    "operation": link.get("typelien"), "article_acte": origin if ARTICLE_ID.fullmatch(origin) else None,
-                   "code": article.code, "numero": article.num, "version": article.id}
+                   "code": article.code, "numero": article.num, "version": article.id,
+                   "nature": link.get("naturetexte") or None, "numero_texte": link.get("numtexte") or None}
 
 
 def group_pairs(pairs):
@@ -60,11 +61,15 @@ def analyze(rows, *, minimum=2, ceiling=30, threshold=Fraction(3, 10), since=Non
         raise ValueError("--depuis doit précéder --jusqua.")
     acts, meta, evidence = defaultdict(set), defaultdict(set), defaultdict(set)
     undated = set()
+    details = defaultdict(lambda: (set(),set()))
     for r in rows:
         act = r["acte"]
         article = r["code"], r["numero"]
         acts[act].add(article)
         meta[act].add(r["date_signature"])
+        for i,k in enumerate(("nature","numero_texte")):
+            if r.get(k):
+                details[act][i].add(r[k])
         evidence[act, article].add((r["version"], r["operation"], r["article_acte"] or ""))
     dates_conflicted = {a for a, labels in meta.items() if len(labels - {None}) > 1}
     eligible = {}
@@ -100,6 +105,8 @@ def analyze(rows, *, minimum=2, ceiling=30, threshold=Fraction(3, 10), since=Non
     def sources(pair, joint):
         return [{"id": a, "url": f"https://www.legifrance.gouv.fr/jorf/id/{a}",
                  "date_signature": next(iter(meta[a] - {None}), None),
+                 **{k: next(iter(details[a][i])) for i,k in enumerate(("nature","numero_texte"))
+                    if len(details[a][i])==1},
                  "preuves": [{"article": desc(i), "versions": [
                      {"id": v, "operation": op, "article_acte": m or None}
                      for v, op, m in sorted(evidence[a, i])]} for i in pair]}

@@ -156,3 +156,28 @@ Par défaut, Code de l’énergie : `LEGITEXT000023983208` ; sous-section : `LEG
 Les renvois textuels courants, listes et bornes de plages sont reconnus. Une plage ne vaut pas contrôle de chacun des articles intermédiaires. Le prototype ne suit pas encore tous les renvois implicites ou ambigus, les règles transitoires, la jurisprudence, les chaînes d’arrêts et décrets ni les droits européens. Le bilan contient une revue ciblée ; elle ne permet pas de mesurer la précision sur l’ensemble du code.
 
 Données : Direction de l’information légale et administrative (DILA), Licence Ouverte / Etalab 2.0. Les liens officiels permettent de vérifier chaque référence.
+
+### Textes modificateurs dans l’explorateur
+
+L’onglet « Textes modificateurs » analyse les liens directs CREE, MODIFIE et
+ABROGE vers des actes identifiés au Journal officiel dans le stock XML LEGI.
+Les dates de signature servent à borner le corpus, pas à identifier un acte.
+Le rapprochement n’utilise ni les renvois dans le texte, ni la seule date
+de prise d’effet. Les grandes réformes écartées du calcul restent distinctes
+des textes absents des données.
+
+L’index compact inclus dans le dépôt conserve les identifiants des versions et
+les preuves permettant de refaire le calcul. Pour le reconstruire à partir
+du stock DILA du 8 novembre 2026 :
+
+```sh
+python interface/index_actes.py \
+  --corpus donnees/energie-2026-10-31.jsonl.gz \
+  --stock Freemium_legi_global_20261108-140000.tar.gz \
+  --source https://echanges.dila.gouv.fr/OPENDATA/LEGI/Freemium_legi_global_20261108-140000.tar.gz \
+  -o donnees/energie-actes-2026-10-31.json.gz
+python interface/construire.py -o LexDiff.html
+```
+
+Source : DILA, fonds LEGI, réutilisation sous Licence Ouverte 2.0. Les résultats
+sont bornés à l’instantané du 31 octobre 2026, pas à l’état courant du droit.
