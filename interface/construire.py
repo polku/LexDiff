@@ -16,6 +16,7 @@ from couplage import analyze, observations
 from echeances import load
 from linter import ENERGIE, materialize
 from reformer import simulate_package
+from generer import run as generate
 from simuler import simulate
 from trier import rank
 
@@ -39,7 +40,7 @@ def native_coupling(header, archives, *, excerpt):
     return analyze(observed) | {"versions": len(native), "extrait": excerpt, "code": header["code"]}
 
 
-def data(archives=(), corpus_file=None, reforms_file=None):
+def data(archives=(), corpus_file=None, reforms_file=None, *, automatic=False):
     docs, fixtures = ROOT / "exemples", ROOT / "donnees"
     header, rows = read(corpus_file or fixtures / "energie-2026-10-31.jsonl.gz")
     atlas = history(header, rows)
@@ -47,8 +48,11 @@ def data(archives=(), corpus_file=None, reforms_file=None):
     dossier_file = reforms_file or (None if corpus_file else docs / "refonte-chauffage.json")
     reforms = (simulate_package(header, rows, json.loads(dossier_file.read_text(encoding="utf-8")), last)
                if dossier_file else None)
+    generated = generate(header, rows) if automatic else None
     if corpus_file:
         payload = {"snapshot": header["snapshot"], "source": header["source"], "carte": atlas}
+        if generated is not None:
+            payload["propositions_auto"] = generated
         if reforms:
             payload["reformes"] = reforms
         if archives:
@@ -78,6 +82,7 @@ def data(archives=(), corpus_file=None, reforms_file=None):
         "lifecycle": {"avant": lifecycle["avant"], "apres": lifecycle["apres"], "renvois": case},
         "couplage": groups,
         "reformes": reforms,
+        "propositions_auto": generated,
         "revue": {k: review[k] for k in ("pistes", "total", "synthese")},
         "proposition": {"motif": proposal["constat"], "retouche": proposal["modification"],
                         "article": outcome["article"], "url": outcome["url"],
@@ -103,8 +108,16 @@ def main():
     p.add_argument("--corpus", type=Path, help="Autre export normalisé de LexDiff")
     p.add_argument("--archive-legi", type=Path, action="append", default=[], help="Stock XML, puis différentiels en ordre")
     p.add_argument("--reformes", type=Path, help="Variantes de refonte à simuler dans le corpus choisi")
+    p.add_argument("--generer", action="store_true", help="Détecter et simuler automatiquement des propositions")
+    p.add_argument("--liens-publics", action="store_true", help="Afficher la navigation entre les codes de la démo publique")
     args = p.parse_args()
-    args.o.write_text(render(data(args.archive_legi, args.corpus, args.reformes)), encoding="utf-8")
+    payload = data(args.archive_legi, args.corpus, args.reformes, automatic=args.generer)
+    if args.liens_publics:
+        payload["codes_publics"] = [
+            ["Code de l’énergie", "https://polku.github.io/LexDiff/#actions"],
+            ["Code de la route", "https://polku.github.io/LexDiff/route/#actions"],
+        ]
+    args.o.write_text(render(payload), encoding="utf-8")
     print(args.o)
 
 

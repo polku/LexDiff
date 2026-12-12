@@ -18,7 +18,12 @@ if (/^https:\/\//.test(D.source)) $("source").href = D.source;
 const atlas = D.carte;
 $("titre-code").textContent = atlas.titre;
 $("active-count").textContent = num(atlas.articles.reduce((n,a)=>n+a[2],0))+" articles dans l’archive à cette date";
-$("workspaces").hidden = !history&&!D.reformes;
+$("workspaces").hidden = !history&&!D.reformes&&!D.propositions_auto;
+if(D.codes_publics?.length){
+  $("code-switch").hidden=false;
+  $("code-switch").innerHTML=D.codes_publics.map(([nom,url])=>nom===atlas.titre
+    ?`<strong aria-current="true">${esc(nom)}</strong>`:`<a href="${esc(url)}">${esc(nom)}</a>`).join("");
+}
 
 function compactDiff(x){
   return `<div class="body"><p>${x.avant?href(x.avant,"Version avant"):""} ${x.avant&&x.apres?" · ":""} ${x.apres?href(x.apres,"Version après"):""}</p>
@@ -180,37 +185,40 @@ function renderHistory(){
 function reformComparison(r) {
   if (!r.comparaison) return "";
   return `<details class="card reform-compare">
-    <summary>Comparer les niveaux d’ambition</summary>
+    <summary>Comparer les effets des propositions</summary>
     <div class="reform-comparison-grid">
       ${r.comparaison.map(c=>`<section class="reform-criterion">
         <h4>${esc(c.critere)}</h4><dl>
           <div class="reform-baseline"><dt>Droit de départ</dt><dd>${esc(c.actuel)}</dd></div>
           ${r.variantes.map(v=>`<div${v.niveau===r.variantes.at(-1).niveau?' class="reform-max"':''}>
-            <dt>${esc(v.niveau)} · ${esc(v.nom_court)}</dt><dd>${esc(c.scenarios[v.id])}</dd></div>`).join("")}
+            <dt>${esc(v.nom_court)}</dt><dd>${esc(c.scenarios[v.id])}</dd></div>`).join("")}
         </dl></section>`).join("")}
     </div>
   </details>`;
 }
 
-function renderReforms(article, dossier) {
-  const r = D.reformes;
+function renderReforms(article, dossier, r, auto=false) {
   if (!r) return "";
   const variants = r.variantes.filter(v=>!article||v.editions.some(e=>norm(e.numero)===norm(article)));
-  if (!variants.length) return "";
+  if (!variants.length&&!auto) return "";
   return `<section class="reform-zone" aria-label="Projets de refonte">
-    <p class="eyebrow">PROJETS DE REFONTE</p>
+    <p class="eyebrow">${auto?"GÉNÉRATION AUTOMATIQUE":"EXEMPLE RÉDIGÉ"}</p>
     <h3>${esc(r.titre)}</h3>
-    <p class="label">Projets rédigés pour être discutés. Chaque variante est simulée séparément sur le code du ${date(r.date)}.</p>
+    <p class="label">${auto?`${num(r.articles_parcourus)} articles en vigueur parcourus · ${num(r.groupes_detectes)} groupes détectés · ${num(r.variantes.length)} projets après contrôle des renvois.`:
+      `Variantes rédigées et simulées séparément sur le code du ${date(r.date)}.`}</p>
+    ${auto&&!variants.length?`<p>${article?"Aucune proposition générée présentée pour cet article.":"Le moteur ne propose rien sur ce corpus avec ses règles actuelles. Cela ne veut pas dire que le code n’a rien à simplifier."}</p>`:""}
+    ${auto?`<p class="micro">Le moteur regroupe des alinéas d’amende identiques en fin d’article, dans une même section. Il écarte les cas où déplacer la phrase risquerait de changer le sens de ce qui suit. Les projets ne se cumulent pas.</p>`:""}
     ${!article?reformComparison(r):""}
     ${variants.map(v=>`<details class="card reform-card" id="reform-${esc(v.id)}"${dossier===v.id||article?" open":""}>
-      <summary><span>${tag(v.niveau?("Niveau "+v.niveau+" · "+v.type):v.type)} <span class="reform-type">${num(v.editions.length)} articles touchés</span></span>
+      <summary><span>${tag(v.type)} <span class="reform-type">${num(v.editions.length)} articles touchés</span></span>
         <strong>${esc(v.titre)}</strong></summary>
       <div class="reform-content">
         <p>${esc(v.idee)}</p>
+        ${v.preuve?`<p class="excerpt">${esc(v.preuve)}</p><p class="micro">${esc(v.section)}</p>`:""}
         <dl class="reform-effect"><div><dt>Ce qui change</dt><dd>${esc(v.change)}</dd></div>
         <div><dt>Ce que le projet conserve</dt><dd>${esc(v.garde)}</dd></div></dl>
-        <h4>Sur des cas concrets</h4>
-        <div class="reform-cases">${v.cas.map(([s,b,a])=>`<div><b>${esc(s)}</b><span><small>Avant</small>${esc(b)}</span><span><small>Projet</small>${esc(a)}</span></div>`).join("")}</div>
+        ${v.cas.length?`<h4>Sur des cas concrets</h4>
+        <div class="reform-cases">${v.cas.map(([s,b,a])=>`<div><b>${esc(s)}</b><span><small>Avant</small>${esc(b)}</span><span><small>Projet</small>${esc(a)}</span></div>`).join("")}</div>`:""}
         <h4>Texte des articles avant / après</h4>
         <div class="reform-edits">${v.editions.map(e=>`<details class="card">
           <summary>${esc(e.numero)} · ${e.operation==="abroger"?"Abroger":"Réécrire"}</summary>
@@ -227,7 +235,7 @@ function renderReforms(article, dossier) {
         <p class="micro">Contrôle limité aux renvois numérotés reconnus dans ce corpus (bornes de plages seulement). Il ne prouve pas l’équivalence juridique.</p>
         <h4>À vérifier avant d’aller plus loin</h4>
         <ul>${v.verifications.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
-        <p class="micro">Autres sources : ${v.sources.map(s=>href(s.url,s.nom)).join(" · ")}</p>
+        ${v.sources.length?`<p class="micro">Autres sources : ${v.sources.map(s=>href(s.url,s.nom)).join(" · ")}</p>`:""}
       </div>
     </details>`).join("")}
   </section>`;
@@ -238,7 +246,8 @@ function renderReview(article="",dossier=""){
   const showProposal=p&&(!article||norm(article)===norm(p.article));
   const scope=article?`<p class="action-scope">Revue de <b>${esc(article)}</b> · <a href="#actions">Afficher toutes les pistes</a></p>`:"";
   $("panel").innerHTML = h("REVUE DU CODE", "Que pourrait-on améliorer ?", "Ces pistes servent à préparer une revue. LexDiff ne change aucun texte.") + scope + `
-    ${renderReforms(article,dossier)}
+    ${renderReforms(article,dossier,D.propositions_auto,true)}
+    ${renderReforms(article,dossier,D.reformes)}
     ${showProposal?`<section class="card pitch action-proposal">
       <p class="eyebrow">RETOUCHE SIMULÉE</p>
       <h3>Retirer un renvoi obsolète dans ${href(p.url,p.article)}</h3>
@@ -266,7 +275,7 @@ function renderReview(article="",dossier=""){
 /* CARTE */
 const routes={carte:renderAtlas};
 if(history)routes.historique=renderHistory;
-if(history||D.reformes)routes.actions=renderReview;
+if(history||D.reformes||D.propositions_auto)routes.actions=renderReview;
 if(D.couplage)routes.groupes=renderGroups;
 document.querySelectorAll("[data-view]").forEach(a=>a.hidden=!Object.hasOwn(routes,a.dataset.view));
 function route(moveFocus=false){

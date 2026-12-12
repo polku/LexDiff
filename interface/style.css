@@ -179,3 +179,7 @@ footer{padding:1.3rem 0 2rem;border-top:1px solid var(--line);color:var(--muted)
   .reform-criterion{border-top:1px solid var(--line);margin:.65rem 0}
   .reform-criterion dl{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+.code-switch{display:flex;flex-wrap:wrap;gap:.45rem;margin:.5rem 0 .7rem;font-size:.86rem}
+.code-switch[hidden]{display:none}
+.code-switch>*{border:1px solid var(--line);border-radius:8px;padding:.4rem .65rem}
+.code-switch strong{background:var(--light);color:var(--green)}

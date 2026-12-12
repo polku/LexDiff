@@ -198,3 +198,18 @@ déduites automatiquement des mesures de couplage.
 `python interface/construire.py --corpus corpus.jsonl.gz --reformes dossier.json -o LexDiff.html`
 affiche un dossier de propositions sur un autre corpus normalisé. Voir
 [`exemples/refonte-chauffage.json`](exemples/refonte-chauffage.json) pour le format.
+
+### Produire des propositions sans présélectionner les articles
+
+`python generer.py corpus.jsonl.gz -o propositions.json` parcourt le corpus normalisé
+et produit des réécritures multi-articles avec leur bilan de renvois.
+`python interface/construire.py --corpus corpus.jsonl.gz --generer -o LexDiff.html`
+affiche les résultats. Aucune liste d’articles ni proposition rédigée n’est
+nécessaire. Cette première règle factorise des alinéas d’amende identiques dans
+le même périmètre et s’abstient si un nouveau renvoi ne se résout pas. Le
+contrôle des renvois ne décide pas de l’équivalence juridique.
+
+La démonstration Code de la route s’appuie sur les articles XML du stock LEGI
+du 8 novembre 2026, reconstruits au 31 octobre 2026. Pour un autre code,
+`python corpus_natif.py ARCHIVE --code CID --titre TITRE --source URL_DILA --date AAAA-MM-JJ -o corpus.jsonl.gz`
+convertit les articles sélectionnés par CID sans choisir de chapitre.
