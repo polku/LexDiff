@@ -47,7 +47,7 @@ def number_refs(g):
         yield normalize(prefix + m["n"])
 
 
-def analyze(header, rows, *, limit=12):
+def analyze(header, rows, *, limit=12, simulate_deletion=True):
     at = date.fromisoformat(header["snapshot"])
     whole = typed(rows)
     names = {**DEFAULT_NAMES, **names_for([header])}
@@ -173,21 +173,23 @@ def analyze(header, rows, *, limit=12):
             continue
         selected = sorted({source for source, _ in eligible}, key=lambda x:x.num)
         points = ["Vérifier les autres textes qui citent ces dispositions, les renvois implicites, les plages non développées et l’effet sur le champ d’application."]
-        variants.extend([
-            {"id":"clarifier-"+a.id,
-             "strategie":"Intégrer les exceptions dans l’article de départ" if move else "Rendre les renvois visibles depuis l’article de départ",
-             "editions":[edition(a, a.text.rstrip()+"\n\n"+"\n".join(links)), *(edition(s, None) for s, _ in move)],
-             "verifications":points},
-            {"id":"supprimer-"+a.id,
-             "strategie":"Simuler la disparition de l’article de départ et des dispositions qui ne visent que lui",
-             "editions":[edition(a, None), *(edition(s, None) for s in selected)],
-             "verifications":points}
-        ])
+        variants.append({"id":"clarifier-"+a.id,
+            "strategie":"Intégrer les exceptions dans l’article de départ" if move else "Rendre les renvois visibles depuis l’article de départ",
+            "editions":[edition(a, a.text.rstrip()+"\n\n"+"\n".join(links)), *(edition(s, None) for s, _ in move)],
+            "verifications":points})
+        if simulate_deletion:
+            variants.append({"id":"supprimer-"+a.id,
+                "strategie":"Simuler la disparition de l’article de départ et des dispositions qui ne visent que lui",
+                "editions":[edition(a, None), *(edition(s, None) for s in selected)],
+                "verifications":points})
         blocks.append(dict(article=a.num, url=a.url, identifiant=a.id, section=by_id[a.id]["section"],
-                           liens=sorted(parts,key=lambda p:(p["role"],p["source"])), coordination=len(incoming[a.url]-{a.url})))
+                           liens=sorted(parts,key=lambda p:(p["role"],p["source"])), coordination=len(incoming[a.url]-{a.url}),
+                           dispositions_dediees=[x.num for x in selected]))
     data = simulate_package(header, rows, {"code":header["code"],"titre":"Règles liées","variantes":variants}, at, allow_single=True)
     by_variant = {v["id"]: v for v in data["variantes"]}
     for b in blocks:
         b["clarification"] = by_variant["clarifier-"+b["identifiant"]]
-        b["suppression"] = by_variant["supprimer-"+b["identifiant"]]
-    return {"date":str(at),"articles_parcourus":len(active),"total":len(candidates),"blocs":blocks}
+        if simulate_deletion:
+            b["suppression"] = by_variant["supprimer-"+b["identifiant"]]
+    return {"date":str(at),"articles_parcourus":len(active),"total":len(candidates),"blocs":blocks,
+            "signaux":[{"article": a.num, "liens": parts} for _,_,a,_,parts in candidates]}

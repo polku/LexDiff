@@ -20,6 +20,7 @@ from linter import ENERGIE, materialize
 from reformer import simulate_package
 from generer import run as generate
 from regimes import analyze as detect_blocks
+from atelier import atelier
 from simuler import simulate
 from trier import rank
 
@@ -65,12 +66,16 @@ def data(archives=(), corpus_file=None, reforms_file=None, *, automatic=False, a
     reforms = (simulate_package(header, rows, json.loads(dossier_file.read_text(encoding="utf-8")), last)
                if dossier_file else None)
     generated = generate(header, rows) if automatic else None
-    blocks = detect_blocks(header, rows) if automatic else None
+    blocks = detect_blocks(header, rows, simulate_deletion=False) if automatic else None
+    workbench = atelier(header, rows, blocks, generated) if automatic else None
+    if blocks is not None:
+        blocks.pop("signaux", None)
     if corpus_file:
         payload = {"snapshot": header["snapshot"], "source": header["source"], "carte": atlas}
         if generated is not None:
             payload["propositions_auto"] = generated
             payload["regimes"] = blocks
+            payload["atelier"] = workbench
         if reforms:
             payload["reformes"] = reforms
         if acts_file:
@@ -102,6 +107,7 @@ def data(archives=(), corpus_file=None, reforms_file=None, *, automatic=False, a
         "reformes": reforms,
         "propositions_auto": generated,
         "regimes": blocks,
+        "atelier": workbench,
         "revue": {k: review[k] for k in ("pistes", "total", "synthese")},
         "proposition": {"motif": proposal["constat"], "retouche": proposal["modification"],
                         "article": outcome["article"], "url": outcome["url"],
@@ -116,6 +122,8 @@ def render(payload, *, compact=False):
     html = (HERE / "gabarit.html").read_text(encoding="utf-8")
     app = (HERE / "app.js").read_text(encoding="utf-8").replace(
         "/* CARTE */", (HERE / "carte.js").read_text(encoding="utf-8"), 1)
+    app = app.replace("/* ATELIER */", "\n".join((HERE / f).read_text(encoding="utf-8")
+                                                    for f in ("atelier.js", "atelier-vue.js")), 1)
     if compact:
         embed = base64.b64encode(gzip.compress(embed.encode("utf-8"), mtime=0)).decode("ascii")
         html = html.replace('id="data"', 'id="data" data-encoding="gzip-base64"', 1)

@@ -77,7 +77,7 @@ function renderAtlas(){
     if(!a){el.innerHTML="";return;}
     const recent=a.events.at(-1), ids=recent[3].length?recent[3]:recent[2];
     const diff = history?.articles.find(x=>x.numero===a.id);
-    const hasAction = D.regimes?.blocs.some(b=>norm(b.article)===a.key||b.liens.some(x=>norm(x.source)===a.key)) ||
+    const hasAction = Boolean(D.atelier) || D.regimes?.blocs.some(b=>norm(b.article)===a.key||b.liens.some(x=>norm(x.source)===a.key)) ||
       D.propositions_auto?.variantes.some(v=>v.editions.some(e=>norm(e.numero)===a.key)) ||
       D.reformes?.variantes.some(v=>v.editions.some(e=>norm(e.numero)===a.key)) ||
       norm(D.proposition?.article||"")===a.key ||

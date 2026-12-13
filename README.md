@@ -250,3 +250,18 @@ python interface/construire.py --corpus travail.jsonl.gz --index-actes travail-a
 L’option générale `--compact` compresse les données dans le HTML autonome,
 sans CDN ni requête de données au chargement ; elle requiert un navigateur
 prenant en charge la décompression gzip intégrée.
+
+### Atelier de simplification par sujet
+
+Les exports `--generer` proposent deux entrées dans **Actions possibles** :
+une recherche thématique ou par article, et des pistes calculées sur tout
+le code, justifiées par les renvois ou des formulations répétées. La lecture
+est extractive et sourcée. La recherche emploie les mots du texte et du plan,
+quelques variantes lexicales et un saut dans les renvois explicites ; elle
+n’interprète pas librement les textes comme le ferait un juriste.
+
+Conserver les effets affiche les réécritures déjà étayées par les analyses.
+Changer les effets part d’une hypothèse et de garanties à préserver. Les
+modifications restent choisies par l’utilisateur. Le navigateur peut signaler
+les renvois entrants vers les articles retirés et suggérer de relire les
+dispositions exclusivement dédiées, sans les retirer à la place du lecteur.

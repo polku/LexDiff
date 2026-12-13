@@ -289,7 +289,9 @@ function renderRegimes(article, selected) {
   </section>`;
 }
 
+/* ATELIER */
 function renderReview(article="",dossier="",bloc=""){
+  if(D.atelier)return renderAtelier(article,dossier,bloc);
   const p=D.proposition;
   const showProposal=p&&(!article||norm(article)===norm(p.article));
   const scope=article?`<p class="action-scope">Revue de <b>${esc(article)}</b> · <a href="#actions">Afficher toutes les pistes</a></p>`:"";
