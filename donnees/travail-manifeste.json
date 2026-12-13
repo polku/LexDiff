@@ -1,0 +1,27 @@
+{
+  "code": "LEGITEXT000006072050",
+  "titre": "Code du travail",
+  "date": "2026-10-31",
+  "source": "https://echanges.dila.gouv.fr/OPENDATA/LEGI/Freemium_legi_global_20261108-140000.tar.gz",
+  "sha256_stock": "90c9dc4a0a362943eef055881f00a727ac5d5f08fb9b4ec472e9da6da572bda2",
+  "sha256_corpus": "b14b1e731d57438b1bb0e0a57b434e948a0713f36648cc958a8342ce76d391d4",
+  "versions": 42193,
+  "articles_applicables": 11593,
+  "numeros_distincts": 11590,
+  "parties": {
+    "Partie législative ancienne": 28,
+    "Partie législative": 4399,
+    "Partie réglementaire ancienne": 34,
+    "Partie réglementaire": 7132
+  },
+  "actifs_retrouves_xml": 11593,
+  "actifs_avec_acte": 10302,
+  "actes_retenus": 1251,
+  "groupes_actes": 283,
+  "paires_actes": 3254,
+  "regimes_detectes": 71,
+  "regimes_affiches": 12,
+  "factorisations_eligibles": 0,
+  "factorisations_affichees": 0,
+  "clauses_ecartees": 0
+}

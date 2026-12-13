@@ -224,3 +224,29 @@ annexes strictement dédiés ; elle conserve les dispositions mixtes et affiche
 les renvois qui nécessitent encore un travail de coordination. Les références
 par plages ne servent pas à attribuer un rôle à tous leurs articles. Les
 résultats nécessitent une validation juridique, y compris sans alerte.
+
+### Reproduire le test Code du travail
+
+La [démo Travail](https://polku.github.io/LexDiff/travail/#actions) exécute
+les mêmes générateurs sur le corpus complet normalisé, sans proposition
+rédigée ni sélection de chapitre. Le stock, les empreintes, le périmètre et
+les compteurs sont dans [le manifeste daté](donnees/travail-manifeste.json).
+Les conventions collectives, accords, décisions et sources hors code ne sont
+pas inclus dans l’analyse d’impact.
+
+Sur le stock LEGI complet indiqué au manifeste :
+
+```sh
+STOCK=Freemium_legi_global_20261108-140000.tar.gz
+SOURCE=https://echanges.dila.gouv.fr/OPENDATA/LEGI/$STOCK
+python corpus_natif.py "$STOCK" --code LEGITEXT000006072050 \
+  --titre "Code du travail" --source "$SOURCE" --date 2026-10-31 -o travail.jsonl.gz
+python interface/index_actes.py --corpus travail.jsonl.gz --stock "$STOCK" \
+  --source "$SOURCE" -o travail-actes.json.gz
+python interface/construire.py --corpus travail.jsonl.gz --index-actes travail-actes.json.gz \
+  --comparer-depuis 2025-01-01 --generer --compact -o travail.html
+```
+
+L’option générale `--compact` compresse les données dans le HTML autonome,
+sans CDN ni requête de données au chargement ; elle requiert un navigateur
+prenant en charge la décompression gzip intégrée.

@@ -45,3 +45,24 @@ class InterfaceTests(unittest.TestCase):
         self.assertNotIn("<img src=x", content)
         self.assertNotIn("<script src=", content)
         self.assertNotIn('rel="stylesheet"', content)
+
+    def test_compact_html_uses_a_standalone_lossless_payload(self):
+        import base64
+        import gzip
+
+        payload = {"texte": "</script>é\n", "versions": list(range(500))}
+        html = render(payload, compact=True)
+        match = re.search(r'<script type="application/json" id="data" data-encoding="gzip-base64">(.*?)</script>', html, re.S)
+        self.assertIsNotNone(match)
+        self.assertEqual(json.loads(gzip.decompress(base64.b64decode(match[1]))), payload)
+        self.assertIn('new DecompressionStream("gzip")', html)
+        self.assertNotIn("<script src=", html)
+
+    def test_another_code_gets_the_same_historical_entry_point(self):
+        from datetime import date
+        from pathlib import Path
+
+        file = Path(__file__).resolve().parents[1] / "donnees/route-2026-10-31.jsonl.gz"
+        d = data(corpus_file=file, compare_since=date(2025, 1, 1))
+        self.assertEqual(d["historique"]["actifs_apres"], 1174)
+        self.assertEqual(d["historique"]["avant"], "2025-01-01")
