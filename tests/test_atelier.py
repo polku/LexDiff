@@ -1,32 +1,40 @@
-from datetime import date
 import unittest
 
 from atelier import atelier
-from regimes import analyze
-
+from sujets import analyse
 
 H = {"code":"LEGITEXT000000000910","titre":"Code fictif","snapshot":"2026-10-31"}
 
 
-def row(i,text,section):
-    return {"id":f"LEGIARTI{i:012}","code":H["code"],"numero":f"R862-{i}",
-            "debut":"2020-01-01","fin":None,"etat":"VIGUEUR","section":"Livre premier - "+section,"fragments":[text]}
+def row(i,num,text,part,section):
+    return {"id":f"LEGIARTI{i:012}","code":H["code"],"numero":num,
+            "debut":"2020-01-01","fin":None,"etat":"VIGUEUR","section":
+            f"Partie {part} - Livre I : Services - Titre II : Surveillance - Chapitre III : Registres - {section}",
+            "fragments":[text]}
 
 
 class AtelierTest(unittest.TestCase):
-    def test_graph_discovery_needs_no_query_and_no_repeal_scenario(self):
-        rows = [row(1,"Tout opérateur doit tenir un registre.","Section 1 : Registre"),
-                row(2,"Les dispositions de l’article R. 862-1 ne sont pas applicables aux associations.","Section 2 : Exceptions")]
-        blocks = analyze(H, rows, simulate_deletion=False)
-        self.assertNotIn("suppression", blocks["blocs"][0])
-        self.assertEqual(blocks["blocs"][0]["dispositions_dediees"], ["R862-2"])
-        out=atelier(H,rows,blocks,{})
-        self.assertEqual(len(out["articles"]),2)
-        self.assertEqual(out["renvois"], [(1,0,False)])
-        self.assertEqual(out["pistes"][0]["numero"],"R862-1")
-        self.assertTrue(out["pistes"][0]["preuves"][0][2].startswith("Les dispositions"))
+    def test_discovers_a_whole_subject_without_similar_texts(self):
+        rows=[
+            row(1,"L862-1","Tout opérateur doit tenir un registre nominatif.","législative","Section 1 : Principes"),
+            row(2,"L862-2","Les associations sont dispensées de cette formalité.","législative","Section 2 : Dérogations"),
+            row(3,"R862-1","Le préfet accorde l’autorisation administrative après la demande.","réglementaire","Section 3 : Procédure"),
+            row(4,"R862-2","Le manquement est puni d’une amende.","réglementaire","Section 4 : Contrôle"),
+        ]
+        out=atelier(H,rows)
+        t=out["sujets"][0]
+        self.assertEqual(t["titre"],"Registres")
+        self.assertEqual(t["nombre"],4)
+        self.assertEqual(len(t["branches"]),4)
+        self.assertEqual(out["renvois"],[])
+        self.assertIn("Règle générale",t["roles"])
+        self.assertIn("Exceptions et cas particuliers",t["roles"])
+        self.assertIn("Sanctions et contrôle",t["roles"])
 
-    def test_similar_words_alone_do_not_create_a_discovery_card(self):
-        rows=[row(1,"Un registre est ouvert au public.","Section 1 : Registre"),
-              row(2,"Un registre est tenu sur place.","Section 1 : Registre")]
-        self.assertEqual(atelier(H,rows,{}, {})["pistes"], [])
+    def test_hors_sujet_references_are_not_added_to_the_core_count(self):
+        paths=[["Partie législative","Titre I : Service","Chapitre II : Registres"],
+               ["Partie législative","Titre I : Service","Chapitre IV : Sanctions"]]
+        articles=[[str(i),str(i),0 if i<3 else 1,"Le manquement est puni d’une amende.",True] for i in range(4)]
+        t=analyse(articles,paths,[(3,0,False)])[0]
+        self.assertEqual(t["nombre"],3)
+        self.assertEqual(t["rattaches"],[3])

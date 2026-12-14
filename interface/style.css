@@ -232,3 +232,6 @@ footer{padding:1.3rem 0 2rem;border-top:1px solid var(--line);color:var(--muted)
 }
 .atelier-plan-filter{display:block;margin:.55rem 0 .25rem}
 .atelier-plan-filter input{display:block;width:min(100%,26rem);margin-top:.25rem}
+#topic-filter{width:min(100%,30rem)}.topic-branches .card{padding:.45rem .68rem}
+.topic-branches summary{min-height:34px}.topic-branches p{overflow-wrap:anywhere;font-size:.88rem}
+.topic-questions h4{margin-top:0}.topic-dossier .atelier-summary .card{overflow-wrap:anywhere}

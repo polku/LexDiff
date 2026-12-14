@@ -38,13 +38,14 @@ const Atelier = (() => {
   function find(c, query, picked=null){
     const q=query.trim(), roots=terms(q), exact=key(q);
     const forced=new Set(picked?.articles||[]);
+    const scoped=picked?.indices?new Set(picked.indices):null;
     const rows=c.articles;
     const direct=[], candidates=[];
     const count=roots.map(()=>0);
     for(let i=0;i<rows.length;i++){
       const [n,,path,text]=rows[i];
       const isExact=exact&&key(n)===exact;
-      if(picked&&!forced.has(n)&&JSON.stringify(c.chemins[path])!==JSON.stringify(picked.chemin))continue;
+      if(scoped?!scoped.has(i):picked&&!forced.has(n)&&JSON.stringify(c.chemins[path])!==JSON.stringify(picked.chemin))continue;
       if(!roots.length&&!isExact&&!picked)continue;
       const title=words(c.chemins[path].slice(-3).join(" "));
       const body=words(text);

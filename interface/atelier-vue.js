@@ -1,19 +1,17 @@
 function renderAtelier(article="", dossier="", bloc=""){
   const c=D.atelier;
   const args=new URLSearchParams(location.hash.split("?",2)[1]||"");
-  const picked=c.pistes.find(p=>p.numero===args.get("piste"));
+  const topic=c.sujets.find(p=>p.id===args.get("sujet"));
+  const picked=topic?{...topic,articles:[]}:null;
   const oldDraft=D.propositions_auto?.variantes.find(v=>v.id===dossier)||
     D.reformes?.variantes.find(v=>v.id===dossier);
-  const query=(args.get("theme")||article||bloc||oldDraft?.editions[0]?.numero||"").trim().slice(0,120);
+  const query=(args.get("theme")||args.get("piste")||article||bloc||oldDraft?.editions[0]?.numero||"").trim().slice(0,120);
   const mode=args.get("entree")==="pistes"||picked?"pistes":"sujet";
   const articleUrl=i=>"https://www.legifrance.gouv.fr/codes/article_lc/"+c.articles[i][1];
   const ref=i=>href(articleUrl(i),c.articles[i][0]);
   const short=(x,l=270)=>x.length>l?x.slice(0,l-1).trimEnd()+"…":x;
   const aLink=(k,v)=>"#actions?"+new URLSearchParams({[k]:v});
   const path=p=>p.slice(-2).map(Atelier.sectionName).join(" / ");
-  const topicName=p=>[...p.chemin].reverse().map(Atelier.sectionName)
-    .find(n=>n&&!/^(?:chapitre unique|dispositions g[ée]n[ée]rales|dispositions communes|d[ée]finition(?: et r[ée]gime juridique)?|principes? g[ée]n[ée]r(aux|al))$/i.test(n))
-    ||Atelier.sectionName(p.titre);
   const selectedMode=mode==="pistes";
 
   $("panel").innerHTML=h("ATELIER DE SIMPLIFICATION","Par quoi veux-tu commencer ?",
@@ -27,16 +25,13 @@ function renderAtelier(article="", dossier="", bloc=""){
       <div><input id="atelier-query" type="search" value="${esc(query)}" placeholder="Sujet ou numéro d’article" maxlength="120" required>
       <button class="atelier-btn" type="submit">Retrouver les règles</button></div></form>`:""}
     ${selectedMode&&!picked?`<section class="atelier-discovery">
-      <h3>Pistes détectées sur tout le code</h3>
-      <p class="label">${num(c.articles.length)} dispositions parcourues · ${num(c.total_pistes)} sujets signalés${c.total_pistes>c.pistes.length?` · ${num(c.pistes.length)} affichés`:""}. Ces indices orientent la revue, pas la décision.</p>
-      ${c.pistes.length?'':"<p>Aucun signal assez précis avec les critères actuels.</p>"}
-      <div class="atelier-topics">${c.pistes.map(p=>`<section class="card">
-        <p class="micro">${esc(p.chemin.slice(-2,-1).map(Atelier.sectionName).join(""))}</p>
-        <h4><a href="${esc(aLink("piste",p.numero))}">${esc(topicName(p))}</a></h4>
-        <p>${esc(p.raison)}</p>
-        <p class="micro">Point de départ : ${p.preuves.slice(0,3).map(([n,u])=>href(u,n)).join(" · ")}</p>
-        <details><summary>Pourquoi cette piste ?</summary><ul>${p.preuves.slice(0,3).map(([n,u,t])=>`<li>${href(u,n)} : ${esc(short(t,240))}</li>`).join("")}</ul></details>
-      </section>`).join("")}</div></section>`:""}
+      <h3>Sujets analysés dans le code</h3>
+      <p class="label">${num(c.articles.length)} dispositions parcourues · ${num(c.sujets.length)} sujets cartographiés. Le classement tient compte des branches, exceptions et procédures repérées, pas de la ressemblance des articles.</p>
+      <form class="atelier-line" id="topic-filter-form" role="search">
+        <label for="topic-filter">Filtrer les sujets analysés</label>
+        <input id="topic-filter" type="search" placeholder="Rechercher dans les sujets">
+      </form><div class="atelier-topics" id="topic-results"></div>
+      <button type="button" class="atelier-btn secondary" id="topic-more">Voir plus de sujets</button></section>`:""}
     <div id="atelier-subject"></div>
   </div>`;
   $("atelier-search")?.addEventListener("submit",e=>{
@@ -44,13 +39,60 @@ function renderAtelier(article="", dossier="", bloc=""){
     const q=$("atelier-query").value.trim();
     if(q)location.hash=aLink("theme",q).slice(1);
   });
+  if(selectedMode&&!picked){
+    let limit=12;
+    const field=$("topic-filter"), more=$("topic-more");
+    const simplify=s=>s.normalize("NFD").replace(/\p{Diacritic}/gu,"").toLowerCase();
+    const drawTopics=()=>{
+      const q=simplify(field.value.trim()).split(/\s+/).filter(Boolean);
+      const results=c.sujets.filter(p=>q.every(t=>simplify([p.titre,p.parent,...p.branches.map(b=>b.titre)].join(" ")).includes(t)));
+      $("topic-results").innerHTML=results.slice(0,limit).map(t=>`<section class="card">
+        <p class="micro">${esc(t.parent)}</p>
+        <h4><a href="${esc(aLink("sujet",t.id))}">${esc(t.titre)}</a></h4>
+        <p>${num(t.nombre)} articles · ${num(t.branches.length)} branches${t.exceptions?` · ${num(t.exceptions)} branches rattachées aux dérogations`:""}</p>
+        <p>${esc(t.questions[0])}</p>
+      </section>`).join("")||"<p>Aucun sujet ne correspond à ce filtre.</p>";
+      more.hidden=limit>=results.length;
+    };
+    field.addEventListener("input",()=>{limit=12;drawTopics();});
+    $("topic-filter-form").addEventListener("submit",e=>e.preventDefault());
+    more.addEventListener("click",()=>{limit+=12;drawTopics();});
+    drawTopics();
+    return;
+  }
   if(!query&&!picked)return;
 
-  const found=Atelier.find(c,picked?topicName(picked):query,picked);
-  const subj=$("atelier-subject"), label=picked?topicName(picked):query;
+  const found=Atelier.find(c,picked?"":query,picked);
+  const subj=$("atelier-subject"), label=picked?picked.titre:query;
   if(!found.hits.length){
     subj.innerHTML=`<section class="card atelier-subject"><h3>${esc(label)}</h3><p>Aucun passage trouvé. Essaie un terme plus court ou un numéro d’article. Ce résultat ne prouve pas l’absence de règles.</p></section>`;
     return;
+  }
+  function topicDossier(t){
+    const labels=["Règle générale","Exceptions et cas particuliers","Procédure et décision","Garanties et contreparties","Sanctions et contrôle"];
+    return `<section class="topic-dossier">
+      <p class="label">Périmètre : ${esc(t.parent||"le chapitre")} · ${num(t.nombre)} articles du sujet dans le code, ${num(t.rattaches.length)} dispositions reliées par renvoi hors de ce périmètre.</p>
+      <div class="atelier-summary">${labels.filter(k=>t.roles[k]).map(k=>`<div class="card">
+        <h4>${esc(k)}</h4><ul>${t.roles[k].slice(0,3).map(([i,p,section])=>`<li>${ref(i)} · ${esc(section)}<span>${esc(short(p,250))}</span></li>`).join("")}</ul>
+      </div>`).join("")}</div>
+      <h4>Comparer les parcours · ${num(t.branches.length)} branches</h4>
+      <p class="micro">Chaque branche reprend une subdivision du code. Certaines regroupent plusieurs cas. Les étiquettes résument les formulations repérées, pas un avis juridique.</p>
+      <div class="topic-branches">${t.branches.map(b=>`<details class="card">
+        <summary>${esc(b.titre)} <span class="micro">· ${num(new Set(b.indices.map(i=>c.articles[i][0])).size)} articles</span></summary>
+        ${b.acteurs?.length?`<p><b>Intervenants et instruments :</b> ${b.acteurs.map(esc).join(", ")}.</p>`:""}
+        ${b.conditions?.length?`<p><b>Conditions signalées :</b> ${b.conditions.map(esc).join(", ")}.</p>`:""}
+        ${b.preuves.map(([role,[i,p]])=>`<p><b>${esc(role)}</b> · ${ref(i)}<br>${esc(p)}${p.length>=400?"…":""}</p>`).join("")}
+        <p class="micro">Articles : ${b.indices.map(ref).join(" · ")}</p>
+      </details>`).join("")}</div>
+      <div class="atelier-summary">
+        ${t.acteurs.length?`<div class="card"><h4>Intervenants et instruments cités</h4><p>${t.acteurs.map(([a,n])=>esc(a)+" ("+num(n)+")").join(" · ")}</p></div>`:""}
+        ${t.conditions.length?`<div class="card"><h4>Types de conditions repérées</h4><p>${t.conditions.map(([a,n])=>esc(a)+" ("+num(n)+")").join(" · ")}</p></div>`:""}
+      </div>
+      ${t.rattaches.length?`<details class="card"><summary>Dispositions reliées hors de ce sujet</summary>
+        <p>${t.rattaches.map(ref).join(" · ")}</p><p class="micro">Renvois explicites dans un sens ou dans l’autre ; ils ne prouvent pas que chaque disposition doit être modifiée.</p></details>`:""}
+      <div class="card topic-questions"><h4>Ce qui vaut la peine d’être comparé</h4><ul>${t.questions.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+      <p class="micro">La diversité du régime indique où regarder. Elle ne prouve pas qu’une différence est inutile.</p></div>
+    </section>`;
   }
   let shown=14;
   const hitSet=new Set(found.hits.map(x=>c.articles[x.i][0]));
@@ -62,11 +104,11 @@ function renderAtelier(article="", dossier="", bloc=""){
   subj.innerHTML=`<section class="atelier-subject">
     ${picked?`<p><a href="#actions?entree=pistes">← Toutes les pistes</a></p>`:""}
     <p class="eyebrow">01 · COMPRENDRE</p><h3>${esc(label)}</h3>
-    ${picked?`<p class="label">${esc(picked.raison)}</p>`:""}
+    ${topic?topicDossier(topic):`
     <p class="label">${num(found.total)} dispositions retenues par la recherche initiale. La carte de lecture sélectionne des passages ; elle ne garantit pas l’exhaustivité.</p>
     <div class="atelier-summary">${found.summary.map(([name,ps])=>`<div class="card">
       <h4>${esc(name)}</h4><ul>${ps.map(x=>`<li>${ref(x.i)} <span>${esc(short(x.text,320))}</span></li>`).join("")}</ul>
-    </div>`).join("")}</div>
+    </div>`).join("")}</div>`}
     <details class="card atelier-sources"><summary>Voir les articles trouvés et les renvois suivis</summary>
       <div id="atelier-matches"></div><button type="button" class="atelier-btn" id="atelier-more">Afficher plus d’articles</button>
     </details>

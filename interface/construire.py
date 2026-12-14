@@ -67,7 +67,7 @@ def data(archives=(), corpus_file=None, reforms_file=None, *, automatic=False, a
                if dossier_file else None)
     generated = generate(header, rows) if automatic else None
     blocks = detect_blocks(header, rows, simulate_deletion=False) if automatic else None
-    workbench = atelier(header, rows, blocks, generated) if automatic else None
+    workbench = atelier(header, rows) if automatic else None
     if blocks is not None:
         blocks.pop("signaux", None)
     if corpus_file:

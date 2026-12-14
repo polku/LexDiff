@@ -35,3 +35,9 @@ test("only explicit selected removals are simulated; no automatic cascade",()=>{
   assert.deepEqual(impact(corpus,[0,2]),[[3,[{i:0,range:false}]],[4,[{i:2,range:false}]]]);
   assert.deepEqual(impact(corpus,[5]),[]);
 });
+
+test("a discovered subject keeps all its indexed branches, even with no shared words",()=>{
+  const results=find(corpus,"",{indices:[0,1,3],articles:[]});
+  assert.equal(results.total,3);
+  assert.deepEqual(results.direct,[0,1,3]);
+});

@@ -265,3 +265,10 @@ Changer les effets part d’une hypothèse et de garanties à préserver. Les
 modifications restent choisies par l’utilisateur. Le navigateur peut signaler
 les renvois entrants vers les articles retirés et suggérer de relire les
 dispositions exclusivement dédiées, sans les retirer à la place du lecteur.
+
+**Découvrir des sujets** part du plan du code : chaque fiche rassemble les
+dispositions d’un chapitre, rapproche ses parties législative et réglementaire
+lorsqu’elles partagent le même périmètre, et sépare les dispositions reliées par
+renvoi hors de ce périmètre. La fiche cartographie les branches, les rôles,
+les intervenants et les conditions repérés. Le classement priorise la diversité
+du régime ; il ne déduit pas la simplicité, la redondance ou l’inutilité d’une règle.
