@@ -14,23 +14,27 @@ function renderAtelier(article="", dossier="", bloc=""){
   const path=p=>p.slice(-2).map(Atelier.sectionName).join(" / ");
   const selectedMode=mode==="pistes";
 
-  $("panel").innerHTML=h("ATELIER DE SIMPLIFICATION","Par quoi veux-tu commencer ?",
-    "LexDiff repère et explique les règles. C’est toi qui choisis ce que le projet doit préserver.")+`
-    <nav class="atelier-nav" aria-label="Entrées de l’atelier">
-      <a href="#actions"${!selectedMode?' aria-current="true"':""}><strong>J’ai un sujet en tête</strong><small>Rechercher un sujet ou un numéro d’article</small></a>
-      <a href="#actions?entree=pistes"${selectedMode?' aria-current="true"':""}><strong>Par où commencer ?</strong><small>Voir les pistes repérées dans tout le code</small></a>
-    </nav>
-    ${!selectedMode?`<form id="atelier-search" class="atelier-line">
-      <label for="atelier-query">Quel sujet veux-tu examiner ?</label>
-      <div><input id="atelier-query" type="search" value="${esc(query)}" placeholder="Sujet ou numéro d’article" maxlength="120" required>
-      <button class="atelier-btn" type="submit">Retrouver les règles</button></div></form>`:""}
+  const hasSubject=Boolean(query||topic);
+  const searchForm=`<form id="atelier-search" class="atelier-line">
+      <label for="atelier-query">Chercher un sujet ou un article</label>
+      <div><input id="atelier-query" type="search" value="${esc(query)}" placeholder="Ex. repos dominical" maxlength="120" required>
+      <button class="atelier-btn" type="submit">Rechercher</button></div></form>`;
+  $("panel").innerHTML=`<div class="panel atelier-shell">
+    ${!hasSubject&&!selectedMode?`<header class="atelier-heading"><h2>Simplifier le code</h2>
+      <p class="label">Commence par trouver un sujet. Tu verras ses règles avant de choisir quoi changer.</p></header>
+      <div class="atelier-start">
+        <section class="atelier-start-search">${searchForm}</section>
+        <section class="atelier-start-browse"><h3>Pas encore de sujet ?</h3>
+          <a class="atelier-btn secondary" href="#actions?entree=pistes">Voir les sujets par taille</a></section>
+      </div>`:""}
     ${selectedMode&&!picked?`<section class="atelier-discovery">
-      <h3>Sujets analysés dans le code</h3>
-      <p class="label">${num(c.articles.length)} dispositions parcourues · ${num(c.sujets.length)} sujets cartographiés. Tri par nombre d’articles dans le périmètre, du plus grand au plus petit. Les renvois hors du sujet sont comptés à part.</p>
+      <a class="atelier-back" href="#actions">← Retour à la recherche</a>
+      <header class="atelier-heading"><h2>Choisir un sujet</h2>
+      <p class="label">${num(c.sujets.length)} sujets, du plus grand au plus petit.</p></header>
       <form class="atelier-line" id="topic-filter-form" role="search">
-        <label for="topic-filter">Filtrer les sujets analysés</label>
-        <input id="topic-filter" type="search" placeholder="Rechercher dans les sujets">
-      </form><div class="atelier-topics" id="topic-results"></div>
+        <label for="topic-filter">Filtrer la liste</label>
+        <input id="topic-filter" type="search" placeholder="Ex. repos hebdomadaire">
+      </form><div class="atelier-topic-list" id="topic-results"></div>
       <button type="button" class="atelier-btn secondary" id="topic-more">Voir plus de sujets</button></section>`:""}
     <div id="atelier-subject"></div>
   </div>`;
@@ -46,12 +50,10 @@ function renderAtelier(article="", dossier="", bloc=""){
     const drawTopics=()=>{
       const q=simplify(field.value.trim()).split(/\s+/).filter(Boolean);
       const results=c.sujets.filter(p=>q.every(t=>simplify([p.titre,p.parent,...p.branches.map(b=>b.titre)].join(" ")).includes(t)));
-      $("topic-results").innerHTML=results.slice(0,limit).map(t=>`<section class="card">
-        <p class="micro">${esc(t.parent)}</p>
-        <h4><a href="${esc(aLink("sujet",t.id))}">${esc(t.titre)}</a></h4>
-        <p>${num(t.nombre)} articles · ${num(t.branches.length)} branches${t.exceptions?` · ${num(t.exceptions)} branches rattachées aux dérogations`:""}</p>
-        <p>${esc(t.questions[0])}</p>
-      </section>`).join("")||"<p>Aucun sujet ne correspond à ce filtre.</p>";
+      $("topic-results").innerHTML=results.slice(0,limit).map(t=>`<a class="atelier-topic-row" href="${esc(aLink("sujet",t.id))}">
+        <span><strong>${esc(t.titre)}</strong>${t.parent?`<small>${esc(t.parent)}</small>`:""}</span>
+        <span class="atelier-topic-size">${num(t.nombre)} articles <span aria-hidden="true">›</span></span>
+      </a>`).join("")||"<p>Aucun sujet ne correspond à ce filtre.</p>";
       more.hidden=limit>=results.length;
     };
     field.addEventListener("input",()=>{limit=12;drawTopics();});
@@ -65,33 +67,40 @@ function renderAtelier(article="", dossier="", bloc=""){
   const found=Atelier.find(c,picked?"":query,picked);
   const subj=$("atelier-subject"), label=picked?picked.titre:query;
   if(!found.hits.length){
-    subj.innerHTML=`<section class="card atelier-subject"><h3>${esc(label)}</h3><p>Aucun passage trouvé. Essaie un terme plus court ou un numéro d’article. Ce résultat ne prouve pas l’absence de règles.</p></section>`;
+    subj.innerHTML=`<section class="card atelier-subject"><h2>${esc(label)}</h2><p>Aucun résultat. Essaie un terme plus court ou un numéro d’article.</p><a href="#actions">Revenir à la recherche</a></section>`;
     return;
   }
   function topicDossier(t){
     const labels=["Règle générale","Exceptions et cas particuliers","Procédure et décision","Garanties et contreparties","Sanctions et contrôle"];
+    const principle=t.roles["Règle générale"]?.[0];
+    const exception=t.roles["Exceptions et cas particuliers"]?.[0];
     return `<section class="topic-dossier">
-      <p class="label">Périmètre : ${esc(t.parent||"le chapitre")} · ${num(t.nombre)} articles du sujet dans le code, ${num(t.rattaches.length)} dispositions reliées par renvoi hors de ce périmètre.</p>
-      <div class="atelier-summary">${labels.filter(k=>t.roles[k]).map(k=>`<div class="card">
-        <h4>${esc(k)}</h4><ul>${t.roles[k].slice(0,3).map(([i,p,section])=>`<li>${ref(i)} · ${esc(section)}<span>${esc(short(p,250))}</span></li>`).join("")}</ul>
-      </div>`).join("")}</div>
-      <h4>Comparer les parcours · ${num(t.branches.length)} branches</h4>
-      <p class="micro">Chaque branche reprend une subdivision du code. Certaines regroupent plusieurs cas. Les étiquettes résument les formulations repérées, pas un avis juridique.</p>
+      <p class="atelier-stats">${num(t.nombre)} articles du sujet <span>·</span> ${num(t.branches.length)} branches du code</p>
+      <div class="atelier-reading">
+        <h3>À retenir</h3>
+        ${principle?`<p><b>Le principe.</b> ${esc(short(principle[1],300))} ${ref(principle[0])}</p>`:""}
+        ${exception?`<p><b>Un exemple d’exception.</b> ${esc(short(exception[1],300))} ${ref(exception[0])}</p>`:""}
+        ${t.questions[0]?`<p class="atelier-lead"><b>Une piste à vérifier</b> ${esc(t.questions[0])}</p>`:""}
+      </div>
+      <details class="card atelier-reading-details"><summary>Comparer les ${num(t.branches.length)} branches du régime</summary>
+      <p class="micro">Les branches suivent le plan du code. Certaines couvrent plusieurs cas.</p>
       <div class="topic-branches">${t.branches.map(b=>`<details class="card">
         <summary>${esc(b.titre)} <span class="micro">· ${num(new Set(b.indices.map(i=>c.articles[i][0])).size)} articles</span></summary>
         ${b.acteurs?.length?`<p><b>Intervenants et instruments :</b> ${b.acteurs.map(esc).join(", ")}.</p>`:""}
         ${b.conditions?.length?`<p><b>Conditions signalées :</b> ${b.conditions.map(esc).join(", ")}.</p>`:""}
         ${b.preuves.map(([role,[i,p]])=>`<p><b>${esc(role)}</b> · ${ref(i)}<br>${esc(p)}${p.length>=400?"…":""}</p>`).join("")}
         <p class="micro">Articles : ${b.indices.map(ref).join(" · ")}</p>
-      </details>`).join("")}</div>
-      <div class="atelier-summary">
-        ${t.acteurs.length?`<div class="card"><h4>Intervenants et instruments cités</h4><p>${t.acteurs.map(([a,n])=>esc(a)+" ("+num(n)+")").join(" · ")}</p></div>`:""}
-        ${t.conditions.length?`<div class="card"><h4>Types de conditions repérées</h4><p>${t.conditions.map(([a,n])=>esc(a)+" ("+num(n)+")").join(" · ")}</p></div>`:""}
-      </div>
-      ${t.rattaches.length?`<details class="card"><summary>Dispositions reliées hors de ce sujet</summary>
-        <p>${t.rattaches.map(ref).join(" · ")}</p><p class="micro">Renvois explicites dans un sens ou dans l’autre ; ils ne prouvent pas que chaque disposition doit être modifiée.</p></details>`:""}
-      <div class="card topic-questions"><h4>Ce qui vaut la peine d’être comparé</h4><ul>${t.questions.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
-      <p class="micro">La diversité du régime indique où regarder. Elle ne prouve pas qu’une différence est inutile.</p></div>
+      </details>`).join("")}</div></details>
+      <details class="card atelier-reading-details"><summary>Lire les règles, garanties et sanctions</summary>
+        <div class="atelier-summary">${labels.filter(k=>t.roles[k]).map(k=>`<div>
+          <h4>${esc(k)}</h4><ul>${t.roles[k].slice(0,3).map(([i,p,section])=>`<li>${ref(i)} · ${esc(section)}<span>${esc(short(p,250))}</span></li>`).join("")}</ul>
+        </div>`).join("")}</div>
+        ${t.acteurs.length?`<p><b>Intervenants et instruments cités :</b> ${t.acteurs.map(([a])=>esc(a)).join(" · ")}.</p>`:""}
+        ${t.conditions.length?`<p><b>Types de conditions repérées :</b> ${t.conditions.map(([a])=>esc(a)).join(" · ")}.</p>`:""}
+        ${t.questions.length>1?`<ul>${t.questions.slice(1).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+      </details>
+      ${t.rattaches.length?`<details class="card atelier-reading-details"><summary>${num(t.rattaches.length)} dispositions liées hors du sujet</summary>
+        <p>${t.rattaches.map(ref).join(" · ")}</p><p class="micro">Renvois explicites ; ils ne prouvent pas que chaque disposition doit être modifiée.</p></details>`:""}
     </section>`;
   }
   let shown=14;
@@ -102,22 +111,50 @@ function renderAtelier(article="", dossier="", bloc=""){
 
   const full=(i)=>`<details class="atelier-full"><summary>Lire le texte dans l’archive</summary><p>${esc(c.articles[i][3])}</p></details>`;
   subj.innerHTML=`<section class="atelier-subject">
-    ${picked?`<p><a href="#actions?entree=pistes">← Toutes les pistes</a></p>`:""}
-    <p class="eyebrow">01 · COMPRENDRE</p><h3>${esc(label)}</h3>
-    ${topic?topicDossier(topic):`
-    <p class="label">${num(found.total)} dispositions retenues par la recherche initiale. La carte de lecture sélectionne des passages ; elle ne garantit pas l’exhaustivité.</p>
-    <div class="atelier-summary">${found.summary.map(([name,ps])=>`<div class="card">
-      <h4>${esc(name)}</h4><ul>${ps.map(x=>`<li>${ref(x.i)} <span>${esc(short(x.text,320))}</span></li>`).join("")}</ul>
-    </div>`).join("")}</div>`}
-    <details class="card atelier-sources"><summary>Voir les articles trouvés et les renvois suivis</summary>
-      <div id="atelier-matches"></div><button type="button" class="atelier-btn" id="atelier-more">Afficher plus d’articles</button>
-    </details>
-    <p class="eyebrow atelier-step">02 · CHOISIR CE QU’ON PRÉSERVE</p><h3>Comment veux-tu simplifier ce sujet ?</h3>
-    <div class="atelier-nav atelier-intents" role="group" aria-label="Intention">
-      <button type="button" data-intention="garder" aria-pressed="false"><strong>Conserver les effets</strong><small>Clarifier le texte ou regrouper des dispositions</small></button>
-      <button type="button" data-intention="modifier" aria-pressed="false"><strong>Changer une règle</strong><small>Choisir ce qui peut changer ou disparaître</small></button>
-    </div><div id="atelier-project"></div>
+    <a class="atelier-back" href="${picked?"#actions?entree=pistes":"#actions"}">← ${picked?"Tous les sujets":"Nouvelle recherche"}</a>
+    <header class="atelier-subject-title"><p class="eyebrow">${esc(topic?.parent||"Sujet de recherche")}</p><h2>${esc(label)}</h2></header>
+    <nav class="atelier-step-tabs" aria-label="Étapes du dossier">
+      <button type="button" id="atelier-read-tab" aria-controls="atelier-read-view" aria-pressed="true">1. Comprendre</button>
+      <button type="button" id="atelier-change-tab" aria-controls="atelier-change-view" aria-pressed="false">2. Préparer un changement</button>
+    </nav>
+    <div id="atelier-read-view">
+      ${topic?topicDossier(topic):`
+      <p class="atelier-stats">${num(found.total)} résultats dans le code</p>
+      ${found.summary.length?`<div class="atelier-reading">
+        <h3>À retenir</h3>
+        ${found.summary.slice(0,3).map(([name,[x]])=>`<p><b>${esc(name)}.</b> ${esc(short(x.text,320))} ${ref(x.i)}</p>`).join("")}
+      </div>
+      <details class="card atelier-reading-details"><summary>Lire les autres passages repérés</summary>
+        <div class="atelier-summary">${found.summary.map(([name,ps])=>`<div>
+          <h4>${esc(name)}</h4><ul>${ps.map(x=>`<li>${ref(x.i)} <span>${esc(short(x.text,320))}</span></li>`).join("")}</ul>
+        </div>`).join("")}</div></details>`:""}`}
+      <details class="card atelier-reading-details atelier-sources"><summary>Voir les articles trouvés et les renvois</summary>
+        <div id="atelier-matches"></div><button type="button" class="atelier-btn secondary" id="atelier-more">Afficher plus d’articles</button>
+      </details>
+      <button class="atelier-btn" type="button" id="atelier-continue">Préparer un changement</button>
+    </div>
+    <div id="atelier-change-view" hidden>
+      <h3>Que veux-tu faire de ces règles ?</h3>
+      <div class="atelier-nav atelier-intents" role="group" aria-label="Intention">
+        <button type="button" data-intention="garder" aria-pressed="false"><strong>Simplifier le texte</strong><small>Reformuler sans changer les droits et obligations</small></button>
+        <button type="button" data-intention="modifier" aria-pressed="false"><strong>Tester une modification</strong><small>Choisir les règles à modifier ou à retirer</small></button>
+      </div><div id="atelier-project"></div>
+    </div>
   </section>`;
+  function showStage(change, focus=true){
+    $("atelier-read-view").hidden=change;
+    $("atelier-change-view").hidden=!change;
+    $("atelier-read-tab").setAttribute("aria-pressed",String(!change));
+    $("atelier-change-tab").setAttribute("aria-pressed",String(change));
+    if(focus){
+      const tab=$(change?"atelier-change-tab":"atelier-read-tab");
+      tab.focus({preventScroll:true});
+      tab.scrollIntoView({block:"start"});
+    }
+  }
+  $("atelier-read-tab").addEventListener("click",()=>showStage(false));
+  $("atelier-change-tab").addEventListener("click",()=>showStage(true));
+  $("atelier-continue").addEventListener("click",()=>showStage(true));
   function drawHits(){
     $("atelier-matches").innerHTML=found.hits.slice(0,shown).map(hit=>{
       const row=c.articles[hit.i];
@@ -140,8 +177,8 @@ function renderAtelier(article="", dossier="", bloc=""){
     const project=$("atelier-project");
     if(mode==="garder"){
       project.innerHTML=`<section class="card atelier-result">
-        <p class="eyebrow">03 · PROJETS DE RÉDACTION</p><h4>Mêmes effets recherchés</h4>
-        <p>LexDiff ne présente ici que les regroupements qu’il sait déjà rédiger et vérifier dans le corpus. Une équivalence juridique reste à valider.</p>
+        <h4>Propositions de rédaction</h4>
+        <p>Ces propositions cherchent à garder les mêmes effets. Elles restent à valider juridiquement.</p>
         ${drafts.length?drafts.slice(0,6).map(v=>`<details class="card"><summary>${esc(v.titre)} · ${v.editions.length} articles</summary>
           ${v.editions.map(e=>`<details><summary>${href(e.url,e.numero)} · ${esc(e.operation)}</summary>
           <div class="side body"><div><b>Avant</b><p>${esc(e.avant)}</p></div><div><b>Projet</b><p>${esc(e.apres||"Disposition retirée après regroupement.")}</p></div></div></details>`).join("")}
@@ -153,8 +190,8 @@ function renderAtelier(article="", dossier="", bloc=""){
     const selected=new Map(), edited=new Map();
     const draftTemplates=D.reformes?.variantes.filter(v=>v.editions.some(e=>hitSet.has(e.numero)))||[];
     project.innerHTML=`<section class="card atelier-result">
-      <p class="eyebrow">03 · SCÉNARIO À COMPOSER</p><h4>Définir ce qui change</h4>
-      <p>Précise l’hypothèse, puis choisis les articles à garder, réécrire ou supprimer. Rien n’est présélectionné pour suppression.</p>
+      <h4>Définir ton scénario</h4>
+      <p>Commence par préciser ton objectif. Aucun article n’est sélectionné à ta place.</p>
       <form id="atelier-plan-form">
         <div class="atelier-fields">
           <label>Ce que je veux préserver<textarea id="atelier-keep" rows="2" maxlength="1500" required placeholder="Droits, garanties, obligations, exceptions…"></textarea></label>
@@ -163,10 +200,14 @@ function renderAtelier(article="", dossier="", bloc=""){
         ${draftTemplates.length?`<details${oldDraft?" open":""}><summary>Voir aussi les hypothèses déjà rédigées</summary>
           ${draftTemplates.map(v=>`<details${v.id===oldDraft?.id?" open":""}><summary>${esc(v.titre)}</summary>
             ${regimeScenario({...v,strategie:v.change},"Exemple rédigé",v.editions.some(e=>e.operation==="abroger"))}</details>`).join("")}</details>`:""}
+        <button type="button" id="atelier-open-articles" class="atelier-btn" aria-controls="atelier-plan-articles" aria-expanded="false">Choisir les articles</button>
+        <section id="atelier-plan-articles" hidden>
+        <h4>Articles à inclure dans ton scénario</h4>
         <label class="atelier-plan-filter">Filtrer les articles à traiter<input type="search" id="atelier-plan-filter" placeholder="Numéro d’article ou mot du titre" maxlength="90"></label>
         <div id="atelier-plan-choices"></div>
         <div class="atelier-plan-buttons"><button type="button" id="atelier-plan-more" class="atelier-btn secondary">Voir plus d’articles</button>
-        <button type="submit" class="atelier-btn">Vérifier mon scénario</button></div>
+        <button type="submit" class="atelier-btn">Vérifier les renvois</button></div>
+        </section>
       </form>
       <div id="atelier-plan-result" aria-live="polite"></div>
     </section>`;
@@ -191,7 +232,20 @@ function renderAtelier(article="", dossier="", bloc=""){
       }).join("")||"<p>Aucun article ne correspond à ce filtre.</p>";
       $("atelier-plan-more").hidden=planLimit>=subset.length;
     }
-    drawChoices();
+    $("atelier-open-articles").addEventListener("click",()=>{
+      const k=$("atelier-keep"), q=$("atelier-change");
+      if(!k.value.trim()||!q.value.trim()){
+        const empty=!k.value.trim()?k:q;
+        empty.setCustomValidity("Précise ce point avant de choisir les articles.");
+        empty.reportValidity();
+        return;
+      }
+      $("atelier-plan-articles").hidden=false;
+      $("atelier-open-articles").setAttribute("aria-expanded","true");
+      $("atelier-open-articles").hidden=true;
+      drawChoices();
+      $("atelier-plan-filter").focus();
+    });
     planChoices.addEventListener("change",e=>{
       if(!e.target.matches("[data-plan]"))return;
       selected.set(Number(e.target.dataset.plan),e.target.value);
@@ -201,8 +255,7 @@ function renderAtelier(article="", dossier="", bloc=""){
     planChoices.addEventListener("input",e=>{
       if(e.target.matches("[data-edit]")){edited.set(Number(e.target.dataset.edit),e.target.value);resetResult();}
     });
-    $("atelier-keep").addEventListener("input",resetResult);
-    $("atelier-change").addEventListener("input",resetResult);
+    for(const id of ["atelier-keep","atelier-change"])$(id).addEventListener("input",e=>{e.target.setCustomValidity("");resetResult();});
     $("atelier-plan-filter").addEventListener("input",()=>{planLimit=14;drawChoices();});
     $("atelier-plan-more").addEventListener("click",()=>{planLimit+=14;drawChoices();});
     $("atelier-plan-form").addEventListener("submit",e=>{
@@ -260,5 +313,5 @@ function renderAtelier(article="", dossier="", bloc=""){
     });
   }
   document.querySelectorAll("[data-intention]").forEach(b=>b.addEventListener("click",()=>renderIntent(b.dataset.intention)));
-  if(oldDraft&&!args.get("theme"))renderIntent(drafts.some(v=>v.id===oldDraft.id)?"garder":"modifier");
+  if(oldDraft&&!args.get("theme")){showStage(true,false);renderIntent(drafts.some(v=>v.id===oldDraft.id)?"garder":"modifier");}
 }
