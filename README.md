@@ -273,3 +273,22 @@ renvoi hors de ce périmètre. La fiche cartographie les branches, les rôles,
 les intervenants et les conditions repérés. Le classement est décroissant par nombre d’articles du périmètre ; la diversité du
 régime départage les sujets de même taille. Le classement ne déduit pas
 la simplicité, la redondance ou l’inutilité d’une règle.
+
+### Pistes de simplification par IA
+
+Sur GitHub Pages, les pistes sont préparées avant publication puis intégrées au dossier ;
+le navigateur ne contacte pas de modèle et n’a besoin d’aucune clé. Le site distingue les
+pistes d’une reformulation automatique et indique leurs effets et sources. Un contrôle de
+références ne certifie pas l’équivalence juridique.
+
+Pour préparer d’autres dossiers avec un serveur local compatible Chat Completions
+(par défaut `127.0.0.1:1234`), utiliser un export produit avec `--generer` :
+
+```sh
+python pistes_ia.py dossier.html ID_DU_SUJET "Focus à étudier" --model MODELE_LOCAL -o pistes.json
+python interface/construire.py --generer --corpus corpus.jsonl.gz --pistes-ia pistes.json -o dossier.html
+```
+
+Le modèle reçoit le texte des dispositions disponibles dans son dossier borné.
+Les citations sont contrôlées contre les versions actives du corpus et le dossier transmis.
+Relire la piste et son éventuel brouillon avant publication.

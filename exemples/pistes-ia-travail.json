@@ -1,0 +1,47 @@
+{
+  "sujet": "repos-hebdomadaire-47b1ef8f",
+  "focus": "Travail le dimanche",
+  "pistes": [
+    {
+      "titre": "Écrire noir sur blanc ce qui change à 13 h",
+      "type": "Clarifier sans changer la règle",
+      "probleme": "Un commerce alimentaire doit suivre plusieurs renvois pour comprendre quand il peut faire travailler ses salariés. Le basculement à 13 h mérite d’être lisible directement.",
+      "changement": "Distinguer, dans L3132-25-5, les zones exclues du dispositif et, pour les zones touristiques internationales et certaines gares, les règles jusqu’à 13 h et après 13 h.",
+      "preserver": "Garder les mêmes zones et gares, le seuil de 13 h, les contreparties, le volontariat, et le renvoi de L3132-13 au seuil de surface. Ne pas étendre le repos par roulement à d’autres commerces.",
+      "effet": "Le commerce lit les trois cas dans un seul article. La piste ne cherche à changer ni l’heure, ni les conditions d’ouverture, ni la rémunération.",
+      "vigilance": "Le seuil de surface et la majoration restent dans les textes auxquels L3132-13 renvoie. Vérifier que la présentation en trois points ne change pas les renvois à cet article.",
+      "sources": [
+        "L3132-25-5",
+        "L3132-13",
+        "L3132-25-3",
+        "L3132-25-4"
+      ],
+      "brouillon": {
+        "article": "L3132-25-5",
+        "texte": "1° Les articles L. 3132-25 et L. 3132-25-1 ne s’appliquent pas aux commerces de détail alimentaire qui bénéficient de l’article L. 3132-13 ;\n2° Le dimanche jusqu’à treize heures, les commerces de détail alimentaire situés dans les zones mentionnées à l’article L. 3132-24 ou dans les emprises des gares mentionnées à l’article L. 3132-25-6 sont soumis à l’article L. 3132-13 ;\n3° Le dimanche après treize heures, ces derniers commerces peuvent donner le repos hebdomadaire par roulement pour tout ou partie du personnel, selon les modalités définies aux II et III de l’article L. 3132-25-3 et à l’article L. 3132-25-4."
+      }
+    },
+    {
+      "titre": "Donner une règle commune pour retirer son accord",
+      "type": "Changer une garantie",
+      "probleme": "Le volontariat écrit est déjà partagé par plusieurs régimes, y compris les dimanches du maire. En revanche, la façon de revenir sur son accord dépend du régime applicable : le renvoi des dimanches du maire ne reprend que le premier alinéa.",
+      "changement": "Étudier un droit commun de retrait de l’accord écrit, avec un préavis défini, pour les dérogations préfectorales, géographiques et les dimanches du maire. Permettre un délai plus favorable par accord.",
+      "preserver": "Garder le volontariat écrit et la protection contre les mesures défavorables. Ne toucher ni aux autorisations d’ouverture, ni au repos compensateur, ni aux majorations. Préserver les dispositifs plus favorables.",
+      "effet": "Une seule règle de retrait à chercher pour ces régimes. Ce n’est pas une simple réécriture : elle créerait notamment une procédure explicite de retrait pour les dimanches du maire dans les dispositions examinées.",
+      "vigilance": "Choisir le préavis et vérifier son effet sur les accords existants, le dispositif supplétif préfectoral et les dimanches déjà programmés. Ne pas étendre en bloc les autres alinéas de L3132-25-4.",
+      "sources": [
+        "L3132-25-4",
+        "L3132-27-1",
+        "L3132-26",
+        "L3132-27",
+        "L3132-25-3"
+      ]
+    }
+  ],
+  "aliases": [
+    "Repos dominical",
+    "Travail dominical",
+    "Le travail le dimanche",
+    "Dimanche"
+  ]
+}

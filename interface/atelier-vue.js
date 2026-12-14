@@ -66,6 +66,32 @@ function renderAtelier(article="", dossier="", bloc=""){
 
   const found=Atelier.find(c,picked?"":query,picked);
   const subj=$("atelier-subject"), label=picked?picked.titre:query;
+  // The dossier owns the reviewed suggestions; a lexical query can surface the
+  // same packet when the focus title matches, without rewriting the search scope.
+  const foldFocus=s=>Atelier.key(s);
+  const pilot=(D.pistes_ia||[]).find(pack=>pack.sujet===topic?.id||
+    [pack.focus,...(pack.aliases||[])].some(name=>foldFocus(name)===foldFocus(query)));
+  const proposals=pilot?.pistes||[];
+  const byNumero=new Map(c.articles.flatMap((a,i)=>a[4]?[[a[0],i]]:[]));
+  function proposalPanel(){
+    if(!proposals.length)return "";
+    return `<section class="atelier-ia" aria-labelledby="atelier-ia-title">
+      <h3 id="atelier-ia-title">Ce que l’IA propose</h3>
+      <p class="label">${esc(pilot.focus)} · Pistes préparées à l’avance sur les textes du dossier. À vérifier avant toute réforme.</p>
+      ${proposals.map((p,j)=>`<details class="card atelier-reading-details">
+        <summary>${esc(p.titre)} <span class="micro">· ${esc(p.type)}</span></summary>
+        <p><b>Pourquoi :</b> ${esc(p.probleme)}</p>
+        <p><b>Changement proposé :</b> ${esc(p.changement)}</p>
+        <p><b>À préserver :</b> ${esc(p.preserver)}</p>
+        <p><b>Effet attendu :</b> ${esc(p.effet)}</p>
+        <p><b>À vérifier :</b> ${esc(p.vigilance)}</p>
+        <p><b>Sources :</b> ${p.sources.map(n=>byNumero.has(n)?ref(byNumero.get(n)):esc(n)).join(" · ")}</p>
+        ${p.brouillon?`<details class="card"><summary>Comparer l’article avant et après</summary>
+          <div class="side body"><div><b>Texte du corpus</b><p>${esc(c.articles[byNumero.get(p.brouillon.article)][3])}</p></div>
+          <div><b>Brouillon IA</b><p>${esc(p.brouillon.texte)}</p></div></div></details>`:""}
+        <button type="button" class="atelier-btn secondary" data-use-proposal="${j}">${p.brouillon?"Reprendre ce brouillon":"Explorer ce scénario"}</button>
+      </details>`).join("")}</section>`;
+  }
   if(!found.hits.length){
     subj.innerHTML=`<section class="card atelier-subject"><h2>${esc(label)}</h2><p>Aucun résultat. Essaie un terme plus court ou un numéro d’article.</p><a href="#actions">Revenir à la recherche</a></section>`;
     return;
@@ -128,6 +154,7 @@ function renderAtelier(article="", dossier="", bloc=""){
         <div class="atelier-summary">${found.summary.map(([name,ps])=>`<div>
           <h4>${esc(name)}</h4><ul>${ps.map(x=>`<li>${ref(x.i)} <span>${esc(short(x.text,320))}</span></li>`).join("")}</ul>
         </div>`).join("")}</div></details>`:""}`}
+      ${proposalPanel()}
       <details class="card atelier-reading-details atelier-sources"><summary>Voir les articles trouvés et les renvois</summary>
         <div id="atelier-matches"></div><button type="button" class="atelier-btn secondary" id="atelier-more">Afficher plus d’articles</button>
       </details>
@@ -172,7 +199,16 @@ function renderAtelier(article="", dossier="", bloc=""){
     a.href=URL.createObjectURL(file);a.download="LexDiff-brouillon.json";a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
-  function renderIntent(mode){
+  subj.addEventListener("click",e=>{
+    const button=e.target.closest("[data-use-proposal]");
+    if(!button)return;
+    const proposal=proposals[Number(button.dataset.useProposal)];
+    if(!proposal)return;
+    if($("atelier-plan-form")&&!window.confirm("Remplacer le scénario en cours par cette piste ?"))return;
+    renderIntent("modifier",proposal);
+    showStage(true);
+  });
+  function renderIntent(mode, proposal=null){
     document.querySelectorAll("[data-intention]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.intention===mode)));
     const project=$("atelier-project");
     if(mode==="garder"){
@@ -212,7 +248,8 @@ function renderAtelier(article="", dossier="", bloc=""){
       <div id="atelier-plan-result" aria-live="polite"></div>
     </section>`;
     let planLimit=14;
-    const planHits=[...found.hits];
+    const suggested=(proposal?.sources||[]).filter(n=>byNumero.has(n)).map(n=>byNumero.get(n));
+    const planHits=[...suggested.map(i=>({i,reason:"Source de la proposition IA"})),...found.hits.filter(x=>!suggested.includes(x.i))];
     const planChoices=$("atelier-plan-choices");
     function resetResult(){$("atelier-plan-result").innerHTML="";}
     function drawChoices(){
@@ -246,6 +283,18 @@ function renderAtelier(article="", dossier="", bloc=""){
       drawChoices();
       $("atelier-plan-filter").focus();
     });
+    if(proposal){
+      $("atelier-keep").value=proposal.preserver;
+      $("atelier-change").value=proposal.changement;
+      if(proposal.brouillon){
+        const i=byNumero.get(proposal.brouillon.article);
+        if(i!==undefined){
+          selected.set(i,"réécrire");
+          edited.set(i,proposal.brouillon.texte);
+        }
+      }
+      $("atelier-open-articles").click();
+    }
     planChoices.addEventListener("change",e=>{
       if(!e.target.matches("[data-plan]"))return;
       selected.set(Number(e.target.dataset.plan),e.target.value);

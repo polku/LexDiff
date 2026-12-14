@@ -263,3 +263,12 @@ a.atelier-btn{display:inline-flex;align-items:center;text-decoration:none}
 #atelier-plan-articles{border-top:1px solid var(--line);margin-top:.75rem;padding-top:.45rem}
 #atelier-read-view[hidden],#atelier-change-view[hidden],#atelier-plan-articles[hidden]{display:none}
 @media(max-width:670px){.atelier-start{grid-template-columns:1fr;gap:.5rem}.atelier-topic-row{padding:.5rem .62rem}.atelier-start-search,.atelier-start-browse{padding:.75rem}.atelier-step-tabs button{font-size:.87rem}}
+
+.atelier-ia {
+  margin: 1.25rem 0;
+  padding: clamp(.85rem, 3vw, 1.25rem);
+  border: 1px solid var(--border, #b8c5d1);
+  border-radius: 12px;
+}
+.atelier-ia h3 { margin-top: 0; }
+.atelier-ia button { margin-top: .75rem; }

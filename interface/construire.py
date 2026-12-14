@@ -21,6 +21,7 @@ from reformer import simulate_package
 from generer import run as generate
 from regimes import analyze as detect_blocks
 from atelier import atelier
+from pistes_ia import charger as charger_pistes_ia
 from simuler import simulate
 from trier import rank
 
@@ -150,6 +151,7 @@ def main():
     p.add_argument("--corpus", type=Path, help="Autre export normalisé de LexDiff")
     p.add_argument("--archive-legi", type=Path, action="append", default=[], help="Stock XML, puis différentiels en ordre")
     p.add_argument("--reformes", type=Path, help="Variantes de refonte à simuler dans le corpus choisi")
+    p.add_argument("--pistes-ia", type=Path, action="append", default=[], help="Pistes IA JSON à valider et embarquer")
     p.add_argument("--generer", action="store_true", help="Détecter et simuler automatiquement des propositions")
     p.add_argument("--liens-publics", action="store_true", help="Afficher la navigation entre les codes de la démo publique")
     p.add_argument("--index-actes", type=Path, help="Index LEGI avec preuves par acte du JORF")
@@ -164,6 +166,10 @@ def main():
             ["Code de la route", "https://polku.github.io/LexDiff/route/#actions"],
             ["Code du travail", "https://polku.github.io/LexDiff/travail/#actions"],
         ]
+    if args.pistes_ia:
+        if not payload.get("atelier"):
+            p.error("--pistes-ia nécessite --generer")
+        payload["pistes_ia"] = charger_pistes_ia(payload["atelier"], args.pistes_ia)
     args.o.write_text(render(payload, compact=args.compact), encoding="utf-8")
     print(args.o)
 
