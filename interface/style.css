@@ -272,3 +272,12 @@ a.atelier-btn{display:inline-flex;align-items:center;text-decoration:none}
 }
 .atelier-ia h3 { margin-top: 0; }
 .atelier-ia button { margin-top: .75rem; }
+
+.atelier-export {
+  margin: 1rem 0;
+  padding: .8rem 1rem;
+  border: 1px solid var(--border, #b8c5d1);
+  border-radius: 12px;
+}
+.atelier-export p { margin: .45rem 0 0; }
+.atelier-export p:empty { display: none; }

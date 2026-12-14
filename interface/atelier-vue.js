@@ -158,6 +158,11 @@ function renderAtelier(article="", dossier="", bloc=""){
       <details class="card atelier-reading-details atelier-sources"><summary>Voir les articles trouvés et les renvois</summary>
         <div id="atelier-matches"></div><button type="button" class="atelier-btn secondary" id="atelier-more">Afficher plus d’articles</button>
       </details>
+      <div class="atelier-export">
+        <button class="atelier-btn secondary" type="button" id="atelier-dossier-ia">Télécharger pour mon IA</button>
+        <p class="micro">Joins le fichier à une conversation avec ton IA. La consigne et les textes sourcés sont déjà dedans.</p>
+        <p class="micro" id="atelier-export-status" role="status"></p>
+      </div>
       <button class="atelier-btn" type="button" id="atelier-continue">Préparer un changement</button>
     </div>
     <div id="atelier-change-view" hidden>
@@ -182,6 +187,20 @@ function renderAtelier(article="", dossier="", bloc=""){
   $("atelier-read-tab").addEventListener("click",()=>showStage(false));
   $("atelier-change-tab").addEventListener("click",()=>showStage(true));
   $("atelier-continue").addEventListener("click",()=>showStage(true));
+  $("atelier-dossier-ia").addEventListener("click",()=>{
+    const {text,filename,omitted}=Atelier.dossierIA(c,{code:atlas.titre,date:D.snapshot,label,sujet:topic,found});
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));
+    a.download=filename;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    $("atelier-export-status").textContent=omitted
+      ? "Dossier prêt. Certaines dispositions n’ont pas été incluses pour limiter sa taille."
+      : "Dossier prêt à joindre à une conversation.";
+  });
+
   function drawHits(){
     $("atelier-matches").innerHTML=found.hits.slice(0,shown).map(hit=>{
       const row=c.articles[hit.i];

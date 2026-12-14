@@ -41,3 +41,31 @@ test("a discovered subject keeps all its indexed branches, even with no shared w
   assert.equal(results.total,3);
   assert.deepEqual(results.direct,[0,1,3]);
 });
+
+test("the downloaded AI dossier includes scoped full sources, instructions and related edges",()=>{
+  const {dossierIA}=require("../interface/atelier.js");
+  const res=dossierIA(corpus,{code:"Code témoin",date:"2026-10-31",label:"Un sujet à tester",
+    sujet:{indices:[0,1,2],rattaches:[3,4]}});
+  assert.equal(res.filename,"lexdiff-un-sujet-a-tester.txt");
+  assert.match(res.text,/CONSIGNE POUR L’IA/);
+  assert.match(res.text,/2026-10-31/);
+  assert.match(res.text,/3\/3 dispositions centrales ; 2\/2 dispositions liées/);
+  assert.match(res.text,/Le repos hebdomadaire a une durée minimale de vingt-quatre heures\./);
+  assert.match(res.text,/https:\/\/www.legifrance.gouv.fr\/codes\/article_lc\/5/);
+  assert.match(res.text,/R10-5 \(5\) → R10-3 \(3\)/);
+  assert.doesNotMatch(res.text,/Article R10-6/);
+  assert.equal(res.omitted,0);
+});
+
+test("lexical exports signal scope and budget omissions rather than clipping article text",()=>{
+  const {dossierIA}=require("../interface/atelier.js");
+  const found=find(corpus,"travail le dimanche");
+  const args={code:"Code témoin",date:"2026-10-31",label:"travail le dimanche",found};
+  const full=dossierIA(corpus,args);
+  assert.match(full.text,/Recherche : travail le dimanche/);
+  assert.match(full.text,/Article R10-5/);
+  const clipped=dossierIA(corpus,{...args,budget:10});
+  assert(clipped.omitted>0);
+  assert.match(clipped.text,/Limite de taille/);
+  assert.doesNotMatch(clipped.text,/Article R10-/);
+});
