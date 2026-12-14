@@ -38,3 +38,17 @@ class AtelierTest(unittest.TestCase):
         t=analyse(articles,paths,[(3,0,False)])[0]
         self.assertEqual(t["nombre"],3)
         self.assertEqual(t["rattaches"],[3])
+
+    def test_sujets_tries_par_taille_avant_la_diversite_des_regimes(self):
+        chemins=[
+            ["Partie législative","Titre I : Service","Chapitre II : Grand périmètre"],
+            *[["Partie législative","Titre I : Service","Chapitre IV : Petit périmètre",
+               f"Section {i} : Dérogation {i}"] for i in range(1,4)],
+        ]
+        articles=[[str(i),str(i),0 if i<4 else i-3,
+                   "Le préfet délivre une autorisation après la demande." if i>=4 else "Un registre est ouvert.",
+                   True] for i in range(7)]
+        sujets=analyse(articles,chemins,[(i,4,False) for i in range(4)])
+        self.assertEqual([(t["titre"],t["nombre"]) for t in sujets],
+                         [("Grand périmètre",4),("Petit périmètre",3)])
+        self.assertEqual(len(sujets[1]["rattaches"]),4)

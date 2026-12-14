@@ -158,4 +158,4 @@ def analyse(articles, chemins, renvois):
                  conditions=sorted([[c,len(ids)] for c,ids in cond.items()]),
                  rattaches=sorted(external[key]),questions=questions)
         out.append((rank,t))
-    return [t for _,t in sorted(out,key=lambda item:(-item[0],item[1]["titre"],item[1]["id"]))]
+    return [t for _,t in sorted(out,key=lambda item:(-item[1]["nombre"],-item[0],item[1]["titre"],item[1]["id"]))]

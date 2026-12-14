@@ -26,7 +26,7 @@ function renderAtelier(article="", dossier="", bloc=""){
       <button class="atelier-btn" type="submit">Retrouver les règles</button></div></form>`:""}
     ${selectedMode&&!picked?`<section class="atelier-discovery">
       <h3>Sujets analysés dans le code</h3>
-      <p class="label">${num(c.articles.length)} dispositions parcourues · ${num(c.sujets.length)} sujets cartographiés. Le classement tient compte des branches, exceptions et procédures repérées, pas de la ressemblance des articles.</p>
+      <p class="label">${num(c.articles.length)} dispositions parcourues · ${num(c.sujets.length)} sujets cartographiés. Tri par nombre d’articles dans le périmètre, du plus grand au plus petit. Les renvois hors du sujet sont comptés à part.</p>
       <form class="atelier-line" id="topic-filter-form" role="search">
         <label for="topic-filter">Filtrer les sujets analysés</label>
         <input id="topic-filter" type="search" placeholder="Rechercher dans les sujets">

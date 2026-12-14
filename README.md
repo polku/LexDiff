@@ -270,5 +270,6 @@ dispositions exclusivement dédiées, sans les retirer à la place du lecteur.
 dispositions d’un chapitre, rapproche ses parties législative et réglementaire
 lorsqu’elles partagent le même périmètre, et sépare les dispositions reliées par
 renvoi hors de ce périmètre. La fiche cartographie les branches, les rôles,
-les intervenants et les conditions repérés. Le classement priorise la diversité
-du régime ; il ne déduit pas la simplicité, la redondance ou l’inutilité d’une règle.
+les intervenants et les conditions repérés. Le classement est décroissant par nombre d’articles du périmètre ; la diversité du
+régime départage les sujets de même taille. Le classement ne déduit pas
+la simplicité, la redondance ou l’inutilité d’une règle.
